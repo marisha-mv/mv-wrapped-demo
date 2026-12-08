@@ -142,3 +142,11 @@ test('free users get their own story: curiosity, not quests, and never a fake la
   const none = buildWrapped({ found: true, firstName: 'X' }, { stats: { free: true, masterclasses: [{ program: 'Superbrain' }] } });
   assert.equal(none.ok, false);
 });
+
+test('story and quiz pages: every inline script parses (a syntax error shows members a blank page)', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['../public/story.html', '../public/quiz.html']) {
+    const html = readFileSync(new URL(f, import.meta.url), 'utf8');
+    for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(js.replace('/*__WRAPPED__*/null', '{}')), f);
+  }
+});

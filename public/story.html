@@ -396,7 +396,7 @@ function render(){
     <div class="bars">${S.map(()=>'<div class="bar"><i></i></div>').join('')}</div>
     <div class="top"><span>Mindvalley</span><span class="ch" id="ch"></span><button class="snd" id="snd" type="button">Sound off</button></div>
     ${S.map(slideHTML).join('')}<canvas id="fx"></canvas>
-    <div class="start dd-imm dd-coral" id="start"><div class="frame"><span class="grain"></span></div><div class="spk dd-spark" aria-hidden="true"><i></i></div><div class="k">Mindvalley · ${nm(W.year)}</div><h1 class="big">${kinetic(`${W.firstName?W.firstName+', your':'Your'} _${W.year}_, Wrapped.`)}</h1><p class="sub">Turn your sound on.</p><button class="play" id="play" type="button"><i></i>Play my year</button>${W.demo?'${W.demo?`<button class="char-preview-link" id="charprev" type="button">Design preview: all six characters</button>`:''}':''}</div>
+    <div class="start dd-imm dd-coral" id="start"><div class="frame"><span class="grain"></span></div><div class="spk dd-spark" aria-hidden="true"><i></i></div><div class="k">Mindvalley · ${nm(W.year)}</div><h1 class="big">${kinetic(`${W.firstName?W.firstName+', your':'Your'} _${W.year}_, Wrapped.`)}</h1><p class="sub">Turn your sound on.</p><button class="play" id="play" type="button"><i></i>Play my year</button>${W.demo?'<button class="char-preview-link" id="charprev" type="button">Design preview: all six characters</button>':''}</div>
   </div>${demoNav()}`;
   FX.cv=document.getElementById('fx');
   Sprites.mount(document.getElementById('phone'));if(MYCHAR)charImage(MYCHAR).catch(()=>{}); // warm the member's sheet for the reveal and the card
