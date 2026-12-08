@@ -33,3 +33,9 @@
 #char-preview .cp-stage{--S:min(100%,140px);width:100%;max-width:140px;height:auto;aspect-ratio:1;border-radius:20px}
 #char-preview figcaption{font:400 12px/1.25 var(--font-sans);text-align:center}
 @media (max-height:600px){#char-preview .cp-stage{max-width:96px}}
+
+/* Frameless character (no panel, fill or grain), used as the hero on the "one year to the next" slide. */
+.char-stage.bare{background:none;box-shadow:none;overflow:visible;border-radius:0}
+.char-stage.bare .grain{display:none}
+.char-stage.bare .char-sprite{inset:0}
+.char-stage.years-char{--S:clamp(110px,min(58cqw,27cqh),210px);margin:0 0 6px}

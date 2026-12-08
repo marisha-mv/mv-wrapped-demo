@@ -196,6 +196,7 @@ body{display:grid;place-items:center;background:radial-gradient(60% 50% at 30% 2
 <script src="/static/common.js"></script>
 <script src="/static/characters.js"></script>
 <script src="/static/orb.js"></script>
+<script src="/static/star.js"></script>
 <script>
 const W=window.W_DATA;
 const root=document.getElementById('root');
@@ -217,6 +218,22 @@ function hn(x){return nums(h(x))}
 const nm=v=>`<span class="nm">${h(v)}</span>`;
 // Statement / interstitial screens: a headline (and subtitle) with no kicker or data widget.
 const isStmt=s=>!!s.big&&/\bname\b/.test(s.cls||'')&&!s.k&&!s.reveal&&!s.outro&&!s.portrait&&!s.count;
+// Brules: one broad translucent highlighter pass behind each line of an old belief. Chisel-cut ends, slightly uneven
+// edges, a gentle tilt and a few px of overshoot. Geometry comes from a seed per card and line, so it is stable.
+function _rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function markerPath(w,h,seed){const R=_rng(seed),f=v=>v.toFixed(1),ovL=2+R()*2,ovR=2.5+R()*1.5,ch=3+R()*2.5,tilt=(R()-.5)*1.4,
+    top=h*.36,bot=h*.88,x0=-ovL,x1=w+ovR,n=Math.max(3,Math.round(w/45)),yAt=(x,b)=>b+tilt*(x/w-.5);
+  // top edge, left (chisel) to right
+  let d=`M${f(x0+ch)} ${f(yAt(0,top)+(R()-.5)*.8)}`;
+  for(let k=1;k<=n;k++){const x=x0+ch+(x1-x0-ch)*k/n,xm=x-(x1-x0-ch)/n/2;d+=` Q${f(xm)} ${f(yAt(xm,top)+(R()-.5)*1.4)} ${f(x)} ${f(yAt(x,top)+(R()-.5)*.8)}`}
+  // chisel down on the right, then the bottom edge back
+  d+=` L${f(x1-ch)} ${f(yAt(w,bot)+(R()-.5)*.8)}`;
+  for(let k=n-1;k>=0;k--){const x=x0+(x1-ch-x0)*k/n,xm=x+(x1-ch-x0)/n/2;d+=` Q${f(xm)} ${f(yAt(xm,bot)+(R()-.5)*1.6)} ${f(x)} ${f(yAt(x,bot)+(R()-.5)*.8)}`}
+  return d+'Z'}
+function markBrules(sl){sl.querySelectorAll('.strike .bq').forEach((bq,j)=>{bq.querySelectorAll('.hl').forEach(e=>e.remove());const s=bq.querySelector('s');if(!s)return;
+  const br=bq.getBoundingClientRect(),k=br.width/(bq.offsetWidth||1)||1;
+  [...s.getClientRects()].forEach((r,l)=>{const w=r.width/k,hgt=r.height/k,x=(r.left-br.left)/k,y=(r.top-br.top)/k;if(w<4)return;
+    bq.insertAdjacentHTML('afterbegin',`<svg class="hl" aria-hidden="true" focusable="false" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--l:${l}" width="${w.toFixed(1)}" height="${hgt.toFixed(1)}" viewBox="0 0 ${w.toFixed(1)} ${hgt.toFixed(1)}"><path d="${markerPath(w,hgt,(j+1)*7919+l*104729)}"/></svg>`)})})}
 function ckey(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function hash(t){let x=0;for(const c of String(t))x=(x*31+c.charCodeAt(0))>>>0;return x}
 // No cover art: a small spectrum aura card in a borrowed archetype colour, title in thin type.
@@ -239,7 +256,7 @@ function ddFor(s,i){
   if(i===0){kind='imm';surf='coral';motif='spark'}
   else if(s.share){kind='ed';surf='paper'}
   else if(s.outro){kind='imm';surf='plum';motif='spark'}
-  else if(s.years){kind='imm';surf='horizon';motif='orbit'}
+  else if(s.years){kind='imm';surf='horizon';motif=MYCHAR?'':'orbit'} // the member's character replaces the orbit; unknown archetype keeps it
   else if(s.reveal){kind='imm';surf='amber'}
   else if(s.tease){kind='imm';surf='night'}
   else if(s.motto){kind='ed';surf='butter'}
@@ -248,7 +265,7 @@ function ddFor(s,i){
   else if(s.strike){kind='ed';surf='butter'}
   else if(s.board){kind='ed';surf='lilac'}
   else if(s.hold){kind='imm';surf='ink'}
-  else if(s.count){kind='ed';surf='paper';motif='orbit'}
+  else if(s.count){kind='ed';surf='paper'} // the dancing star sits beside the count instead of the orbit
   else if(s.guess){kind='imm';surf='night'}
   else if(s.journey){kind='ed';surf='paper'}
   else if(s.areas){kind='ed';surf='butter'}
@@ -318,7 +335,8 @@ if(!W||!W.ok){
 function slideHTML(s,i){
   let n=0;const r=(x='')=>`class="r ${x}" style="--i:${n++}"`;
   const A=auraFor(s,i);
-  const big=s.big?`<h2 class="big ${s.cls||''} ${s.reveal?'poster':''}" ${s.count?`data-count="${s.count}" data-suffix="${h(s.suffix||'')}"`:''}>${s.count?h(s.big):kinetic(s.big)}</h2>`:'';
+  const nlen=s.count?String(s.big).length:0,starRow=s.count&&!s.hold&&nlen<=4; // long numbers (2,140,000) get the full width and shrink to fit; short ones sit beside the dancing star
+  const big=s.big?`<h2 class="big ${s.cls||''} ${s.reveal?'poster':''}" ${nlen>4?`style="font-size:min(112px,${(84/(nlen*.4)).toFixed(1)}cqw)"`:''} ${s.count?`data-count="${s.count}" data-suffix="${h(s.suffix||'')}"`:''}>${s.count?h(s.big):kinetic(s.big)}</h2>`:'';
   let body='';
   if(s.board){
     body=`<div ${r('boardhead')}><span class="k">${hn(s.k)}</span><span class="counter">0<small>/10</small></span></div>
@@ -347,11 +365,12 @@ function slideHTML(s,i){
       ${s.tribe?`<div ${r('tribe')}><span class="dots"><span></span><span></span><span></span></span><span>${hn(s.tribe)}</span></div>`:''}`;
   } else {
     body=`${s.stack?.length?`<div ${r('stack')}>${s.stack.slice(0,3).map(t=>coverHTML(t)).join('')}</div>`:''}
+    ${s.years&&MYCHAR?charHTML(MYCHAR,{anim:'story',cls:'bare years-char',label:`${W.archetype.name}, your archetype character`}):''}
     ${s.portrait?`<div ${r()}>${portraitHTML(s.portrait,s.ring||s.portrait,i)}</div>`:''}
     ${s.cover?`<div ${r()}>${coverHTML(s.cover,'bigcover')}</div>`:''}
     ${s.k?`<div ${r()}><span class="k">${hn(s.k)}</span></div>`:''}
     ${s.share?`<div ${r('preview')}><img id="cardprev" alt="Your share card"></div>`:''}
-    ${big}
+    ${starRow?`<div class="count-row">${big}<canvas class="dstar" aria-hidden="true"></canvas></div>`:big}
     ${s.together?`<div ${r('together-field')}><canvas class="tf"></canvas></div>`:''}
     ${s.areas?`<div class="areas">${s.areas.map(a=>`<div ${r('area')}><div class="lab"><span>${h(a.area)}</span><span>${nm(a.pct+'%')}</span></div><div class="tr"><i style="--w:${a.pct}%"></i></div></div>`).join('')}</div>`:''}
     ${s.sub&&!s.tiles?`<p ${r()}><span class="sub" ${s.afterGuess?'data-aftersub="1"':''}>${hn(s.sub)}</span></p>`:''}
@@ -394,7 +413,7 @@ function render(){
   const S=W.slides;
   root.innerHTML=`<div class="phone" id="phone" aria-label="Your Wrapped. Tap right to go forward, left to go back. Hold to pause.">
     <div class="bars">${S.map(()=>'<div class="bar"><i></i></div>').join('')}</div>
-    <div class="top"><span>Mindvalley</span><span class="ch" id="ch"></span><button class="snd" id="snd" type="button">Sound off</button></div>
+    <div class="top"><span class="wm" role="img" aria-label="Mindvalley"><img class="wm-w" src="/static/brand/mindvalley-wordmark-white.png" alt="" width="3608" height="564"><img class="wm-k" src="/static/brand/mindvalley-wordmark-black.png" alt="" width="3608" height="564"></span><span class="ch" id="ch"></span><button class="snd" id="snd" type="button" data-on="0" aria-pressed="false" aria-label="Enable sound" title="Enable sound"><svg class="snd-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4z"/><g class="snd-waves"><path d="M14.9 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M17.6 7a7.2 7.2 0 0 1 0 10"/></g><path class="snd-slash" d="M4 4.5l15.5 15"/></svg></button></div>
     ${S.map(slideHTML).join('')}<canvas id="fx"></canvas>
     <div class="start dd-imm dd-coral" id="start"><div class="frame"><span class="grain"></span></div><div class="spk dd-spark" aria-hidden="true"><i></i></div><div class="k">Mindvalley · ${nm(W.year)}</div><h1 class="big">${kinetic(`${W.firstName?W.firstName+', your':'Your'} _${W.year}_, Wrapped.`)}</h1><p class="sub">Turn your sound on.</p><button class="play" id="play" type="button"><i></i>Play my year</button>${W.demo?'<button class="char-preview-link" id="charprev" type="button">Design preview: all six characters</button>':''}</div>
   </div>${demoNav()}`;
@@ -403,6 +422,8 @@ function render(){
   const cp=document.getElementById('charprev');if(cp)cp.addEventListener('click',e=>{e.stopPropagation();openCharacterPreview()});
   if(W.demo&&/preview=chars/.test(location.search))openCharacterPreview();
   const phone=document.getElementById('phone'),slides=[...phone.querySelectorAll('.slide')],bars=[...phone.querySelectorAll('.bar i')],ch=document.getElementById('ch'),snd=document.getElementById('snd'),start=document.getElementById('start');
+  // Icon-only sound toggle: only attributes change, so the SVG is never replaced.
+  const setSnd=()=>{const on=!!SND.on,l=on?'Mute sound':'Enable sound';snd.dataset.on=on?'1':'0';snd.setAttribute('aria-pressed',String(on));snd.setAttribute('aria-label',l);snd.title=l};
   start.querySelectorAll('.w').forEach(w=>{w.style.opacity=1});
   const still=W.demo&&location.search.includes('still=1');if(still)document.documentElement.classList.add('still');
   const reduce=still||matchMedia('(prefers-reduced-motion: reduce)').matches;if(still)Sprites.setStill(true);
@@ -426,13 +447,13 @@ function render(){
   // so nothing half-lit can linger and the next visit starts clean.
   const resetStaged=sl=>{sl.querySelectorAll('.jcol.lit,.law.lit,.jlist li.on').forEach(e=>e.classList.remove('lit','on'));sl.querySelectorAll('.jbar').forEach(b=>b.style.height='4%')};
   const show=i=>{timers.forEach(clearTimeout);timers=[];if(stopField){stopField();stopField=null}const prev=cur;cur=Math.max(0,Math.min(S.length-1,i));
-    slides.forEach((s,j)=>s.classList.toggle('on',j===cur));if(prev!==cur&&slides[prev])resetStaged(slides[prev]);Sprites.kick();for(const k in ORBS)(+k===cur&&!revealed[k])?ORBS[k].activate():ORBS[k].deactivate();phone.classList.toggle('on-ed',ddFor(S[cur],cur).ed);bars.forEach((b,j)=>b.style.width=j<cur?'100%':'0');ch.innerHTML=hn(S[cur].ch||'');t0=performance.now();
+    slides.forEach((s,j)=>s.classList.toggle('on',j===cur));if(prev!==cur&&slides[prev])resetStaged(slides[prev]);Sprites.kick();for(const k in ORBS)(+k===cur&&!revealed[k])?ORBS[k].activate():ORBS[k].deactivate();for(const k in STARS)+k===cur?STARS[k].activate():STARS[k].deactivate();phone.classList.toggle('on-ed',ddFor(S[cur],cur).ed);bars.forEach((b,j)=>b.style.width=j<cur?'100%':'0');ch.innerHTML=hn(S[cur].ch||'');t0=performance.now();
     const sl=slides[cur],s=S[cur];
     if(s.afterGuess&&guess!=null){const sub=sl.querySelector('[data-aftersub]');if(sub){const o=sub.dataset.orig;sub.innerHTML=hn((guess<s.count?'You showed up more than you thought. ':guess===s.count?'You know yourself. ':'Every one of them a choice. ')+o)}}
     const c=sl.querySelector('.reveal-wrap')?null:sl.querySelector('[data-count]');if(c)c.textContent=(+c.dataset.count).toLocaleString('en-US')+(c.dataset.suffix||'');
     if(s.share){const im=sl.querySelector('#cardprev');if(im&&!im.src)card('story').then(b=>{im.src=URL.createObjectURL(b);setTimeout(()=>fit(sl),50)})}
     if(s.hold&&still)revealHold(sl,cur); // screenshot mode only; reduced motion keeps the hold (with a no-hold option)
-    fit(sl);if(c)count(c);if(s.board)lightBoard(sl);if(s.journey)playJourney(sl);if(s.together){const cv=sl.querySelector('canvas.tf');if(cv)stopField=togetherField(cv)}
+    fit(sl);if(s.strike)markBrules(sl);if(c)count(c);if(s.board)lightBoard(sl);if(s.journey)playJourney(sl);if(s.together){const cv=sl.querySelector('canvas.tf');if(cv)stopField=togetherField(cv)}
     if(s.reveal){sfxBoom();buzz([20,30,50]);if(!reduce)setTimeout(()=>confetti(160),350)}else if(started)sfxWhoosh()};
   (function tick(t){if(started){if(waits(cur)){if(S[cur].share||S[cur].outro)bars[cur].style.width='100%'}else if(!hold&&!reduce){const p=Math.min(1,(t-t0)/dur(cur));bars[cur].style.width=p*100+'%';if(p>=1)show(cur+1)}}requestAnimationFrame(tick)})(0);
   const ORBS={};
@@ -440,7 +461,8 @@ function render(){
     ORBS[i]=createOrbHold(o,{duration:1400,reduce:()=>reduce,
       onStart:()=>{sfxRiser(true);buzz(10)},onCancel:()=>sfxRiser(false),
       onComplete:()=>{sfxRiser(false);revealHold(sl,i)}})});
-  if(W.demo)window.__orbs=ORBS; // sample data only: lets a reviewer inspect the hold state
+  if(W.demo)window.__orbs=ORBS;
+  const STARS={};slides.forEach((sl,i)=>{const cv=sl.querySelector('canvas.dstar');if(cv)STARS[i]=createDancingStar(cv,{reduce:()=>reduce})});if(W.demo)window.__stars=STARS; // sample data only: lets a reviewer inspect the hold state
   slides.forEach(sl=>sl.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',e=>{e.stopPropagation();if(guess!=null)return;guess=+o.dataset.v;o.classList.add('pick');sfxTick();buzz(20);setTimeout(()=>show(cur+1),650)})));
   phone.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,label,input'))return;hold=true;downAt=performance.now();phone.classList.add('held');Sprites.pause('story')});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>phone.addEventListener(ev,()=>{if(hold){hold=false;t0+=performance.now()-downAt;Sprites.resume('story')}phone.classList.remove('held')}));
@@ -452,11 +474,11 @@ function render(){
     const words=[...hd.querySelectorAll('.w')];while(words.some(w=>w.offsetLeft+w.offsetWidth>hd.clientWidth+1)&&g++<40){fs*=.94;hd.style.fontSize=fs+'px'}};
   fitStart();
   // Sizes depend on the real fonts: re-fit once they have loaded.
-  document.fonts.ready.then(()=>{fitStart();if(started)fit(slides[cur])});
-  addEventListener('resize',()=>{fitStart();fit(slides[cur])});
-  const go=()=>{start.remove();started=true;if(!SND.ctx&&!still)sndStart();snd.textContent=SND.on?'Sound on':'Sound off';show(W.demo?(+new URLSearchParams(location.search).get('slide')||0):0)};
+  document.fonts.ready.then(()=>{fitStart();if(started){fit(slides[cur]);if(S[cur].strike)markBrules(slides[cur])}});
+  addEventListener('resize',()=>{fitStart();fit(slides[cur]);if(started&&S[cur].strike)markBrules(slides[cur])});
+  const go=()=>{start.remove();started=true;if(!SND.ctx&&!still)sndStart();setSnd();show(W.demo?(+new URLSearchParams(location.search).get('slide')||0):0)};
   document.getElementById('play').addEventListener('click',e=>{e.stopPropagation();go()});
-  snd.addEventListener('click',e=>{e.stopPropagation();if(!SND.ctx)sndStart();else if(SND.on){SND.master.gain.value=0;SND.on=false}else{SND.master.gain.value=.6;SND.on=true}snd.textContent=SND.on?'Sound on':'Sound off'});
+  snd.addEventListener('click',e=>{e.stopPropagation();if(!SND.ctx)sndStart();else if(SND.on){SND.master.gain.value=0;SND.on=false}else{SND.master.gain.value=.6;SND.on=true}setSnd()});
   if(still)go();
   const sh=document.getElementById('share'),sv=document.getElementById('save'),sf=document.getElementById('selfie');
   if(sh)sh.onclick=e=>{e.stopPropagation();openShareSheet('story')};

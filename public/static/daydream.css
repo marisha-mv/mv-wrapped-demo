@@ -139,7 +139,12 @@
 .strike .bl{font:500 12px/1 var(--font-sans);color:rgba(25,21,34,.62)}
 .strike .bm{width:8px;height:10px;background:#D65B4B;clip-path:polygon(50% 0,59% 40%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 40%)}
 .strike .bq{margin:6px 0 0;font:400 16px/1.35 var(--font-sans);color:rgba(25,21,34,.7);overflow-wrap:anywhere}
-.strike .bq s{text-decoration:line-through 1.5px #D65B4B;text-decoration-skip-ink:none}
+.strike .bq{position:relative}
+.strike .bq s{text-decoration:none}
+/* Highlighter: a translucent mauve-red marker band behind each quote line (SVG from markBrules); text sits above it. */
+.strike .bq s{position:relative;z-index:1}
+.strike .hl{position:absolute;z-index:0;overflow:visible;pointer-events:none}
+.strike .hl path{fill:#B56576;fill-opacity:.25}
 .strike .bp{margin-top:14px}
 .strike .bpl{display:block;margin-bottom:4px;font:500 12px/1.2 var(--font-sans);color:rgba(25,21,34,.62)}
 .strike .pv{display:grid;gap:2px}
@@ -149,10 +154,10 @@
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media (max-height:700px){.strike .brule{padding:16px 18px}.strike .bp{margin-top:10px}.strike .pn{font-size:34px}}
 /* Entrance once: line draws in colour, then the proof rises; pauses with the story, off for reduced motion. */
-.slide.on .strike .bq s{animation:brule-strike .6s var(--ease-soft) both;animation-delay:calc(var(--i,0)*120ms + 750ms)}
+.slide.on .strike .hl{animation:hl-wipe .55s cubic-bezier(.3,0,.2,1) both;animation-delay:calc(var(--i,0)*120ms + 750ms + var(--l,0)*180ms)}
 .slide.on .strike .bp{animation:brule-proof .7s var(--ease-soft) both;animation-delay:calc(var(--j,0)*160ms + 1050ms)}
 .held .strike *{animation-play-state:paused!important}
-@keyframes brule-strike{from{text-decoration-color:rgba(214,91,75,0)}}
+@keyframes hl-wipe{from{clip-path:inset(-20% 100% -20% -20%)}to{clip-path:inset(-20% -20% -20% -20%)}}
 @keyframes brule-proof{from{opacity:0;transform:translateY(8px)}}
 /* guess */
 .opt{background:var(--glass-card);box-shadow:inset 0 0 0 1px var(--glass-edge);color:var(--fg);border-radius:24px;font:400 34px var(--font-sans);letter-spacing:-1.4px;-webkit-backdrop-filter:none;backdrop-filter:none;min-height:64px}
@@ -241,6 +246,24 @@ body #mvw-sheet .go:focus-visible,body #mvw-sheet .x:focus-visible{outline:2px s
    kept painting for ~0.6s on top of the next slide. */
 .slide{contain:paint;isolation:isolate}
 .slide:not(.on),.slide:not(.on) *{transition:none!important}
+
+/* Header wordmark: the supplied Mindvalley PNGs (3608:564), white on immersive slides, black on editorial ones. */
+.top .wm{flex:none;display:block;width:clamp(80px,23.6vw,94px);aspect-ratio:3608/564;line-height:0}
+.top .wm img{display:block;width:100%;height:auto}
+.top .wm .wm-k,.on-ed .top .wm .wm-w{display:none}
+.on-ed .top .wm .wm-k{display:block}
+
+/* Sound toggle: icon only, quiet 42px round target; colour follows the header (white on dark, ink on light). */
+.top .snd,.on-ed .top .snd{flex:none;width:42px;height:42px;margin:-7px -11px -7px 0;padding:0;border-radius:50%;background:transparent;box-shadow:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.top .snd{color:var(--dd-white)}.on-ed .top .snd{color:var(--dd-ink)}
+.snd .snd-ic{display:block;width:20px;height:20px}
+.snd[data-on="1"] .snd-slash,.snd[data-on="0"] .snd-waves{display:none}
+@media (hover:hover){.top .snd:hover{background:rgba(251,247,240,.1)}.on-ed .top .snd:hover{background:rgba(25,21,34,.06)}}
+
+/* Count slide: the big number with the dancing star beside it (transparent canvas, no frame). */
+.count-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.count-row .big.huge{font-size:clamp(84px,30vw,112px)}
+.count-row .dstar{display:block;justify-self:end;width:100%;max-width:168px;aspect-ratio:528/600;height:auto}
 
 /* Milestone kinds from the live data beyond the four above: a finished quest is butter; anything else keeps the neutral badge. */
 .jlist li,.jchart .jcol{--mk-fill:var(--glass-strong);--mk-edge:var(--glass-edge);--mk-fade:1}
