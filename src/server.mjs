@@ -3,8 +3,8 @@
 // No database, no dependencies. Run: node src/server.mjs
 
 import http from 'node:http';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { buildWrapped } from './wrapped.mjs';
 import { getCustomer, crmConfigured } from './crm.mjs';
 import { SAMPLES, SAMPLE_STATS } from './samples.mjs';
@@ -45,9 +45,20 @@ function withCovers(w) {
   for (const s of w.slides || []) [s.portrait, s.cover, ...(s.tiles || []), ...(s.stack || [])].filter(Boolean).forEach((t) => wanted.add(norm(t)));
   return { ...w, covers: Object.fromEntries([...wanted].filter((k) => COVERS[k]).map((k) => [k, COVERS[k]])) };
 } // full-year numbers from the warehouse export, keyed by the link id
-const TEMPLATE = readFileSync(new URL('../public/story.html', import.meta.url), 'utf8');
+
 const QUIZ = readFileSync(new URL('../public/quiz.html', import.meta.url), 'utf8');
 const COMMON = readFileSync(new URL('../public/common.js', import.meta.url), 'utf8');
+const QUIZ_COMMON = readFileSync(new URL('../public/quiz-common.js', import.meta.url), 'utf8');
+// The story's design files (Daydream styles, characters, hold-to-reveal sphere), loaded once at start. Only files in public/static are served.
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
+const STATIC = new Map();
+for (const dir of ['', 'chars/']) {
+  const base = new URL(`../public/static/${dir}`, import.meta.url);
+  for (const f of readdirSync(base)) { const ext = f.slice(f.lastIndexOf('.')); if (TYPES[ext]) STATIC.set(`/static/${dir}${f}`, { type: TYPES[ext], body: readFileSync(new URL(f, base)) }); }
+}
+// Each deploy gets a new ?v= on the story's styles and scripts, so phones never mix an old cached file with a new page.
+const BUILD = createHash('sha256').update([...STATIC.values()].map((a) => a.body).concat(COMMON).join('')).digest('hex').slice(0, 10);
+const TEMPLATE = readFileSync(new URL('../public/story.html', import.meta.url), 'utf8').replace(/"\/static\/([\w.\/-]+\.(?:css|js))"/g, `"/static/$1?v=${BUILD}"`);
 
 // Braze signs the link with its hmac_sha256 Liquid filter. Accept hex or base64/base64url output.
 export function validSignature(u, s, secret = SECRET) {
@@ -130,6 +141,9 @@ export const server = http.createServer(async (req, res) => {
     return w.ok ? page(res, 200, { ...withCovers(w), ...demo }) : waiting(res, w, demo);
   }
   if (url.pathname === '/static/common.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' }); return res.end(COMMON); }
+  if (url.pathname === '/static/quiz-common.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' }); return res.end(QUIZ_COMMON); }
+  const asset = STATIC.get(url.pathname);
+  if (asset) { res.writeHead(200, { 'Content-Type': asset.type, 'Cache-Control': 'public, max-age=3600' }); return res.end(asset.body); }
   // The friend quiz: where every shared card lands (embedded on mindvalley.com/wrapped so the site's pixels see the visit).
   if (url.pathname === '/' || url.pathname === '/quiz') {
     const cfg = JSON.stringify({ year: YEAR, friendUrl: FRIEND_URL, shareUrl: SHARE_URL }).replace(/</g, '\\u003c');

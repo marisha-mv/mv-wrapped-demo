@@ -1,0 +1,35 @@
+/* Archetype characters on the Daydream reveal + the design preview. Load after daydream.css. */
+.slide{container-type:size}
+/* The illustration stage: a soft-corner identity panel, square so frames never stretch.
+   About 240-280px on a standard phone; shrinks with short screens. */
+.char-stage{--S:clamp(150px,min(80cqw,37cqh),280px);position:relative;flex:none;align-self:center;width:var(--S);height:var(--S);border-radius:calc(var(--S)*.14);overflow:hidden;isolation:isolate;background:rgba(251,247,240,.14);
+  background:radial-gradient(62% 62% at 50% 56%,color-mix(in srgb,var(--id1,#F2A33A) 70%,transparent) 0%,color-mix(in srgb,var(--id2,#FF8A1F) 33%,transparent) 55%,transparent 100%),rgba(251,247,240,.14);
+  box-shadow:0 24px 48px -26px rgba(16,11,28,.8)}
+.char-stage .grain{position:absolute;inset:0;z-index:0;opacity:.22;mix-blend-mode:overlay;pointer-events:none;background-size:160px}
+/* 5% inset keeps every limb clear of the rounded corners (the art already sits 3%+ inside each frame). */
+.char-sprite{position:absolute;inset:5%;z-index:1;background-repeat:no-repeat;background-size:300% 200%;image-rendering:auto}
+.slide.on .char-stage{animation:char-in 900ms var(--ease-soft) both}
+@keyframes char-in{0%{opacity:0;transform:translateY(14px) scale(.9)}100%{opacity:1;transform:none}}
+.reveal-char{margin:0 0 4px}
+/* Neutral fallback when an archetype has no approved character */
+.char-fallback{display:grid;place-items:center;align-content:center;gap:6px;background:rgba(251,247,240,.1)}
+.char-fallback .avatar{width:56%;filter:none;animation:none!important}
+.char-pending{font:500 12px/1.3 var(--font-sans);color:var(--fg);opacity:.85;text-align:center;padding:0 12%}
+
+/* Start-screen link to the design preview (sample data only) */
+.char-preview-link{align-self:flex-start;border:0;background:none;padding:6px 0;color:rgba(251,247,240,.78);font:400 12.5px/1.2 var(--font-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.char-preview-link:focus-visible{outline:2px solid var(--dd-butter);outline-offset:3px}
+/* Design preview sheet */
+#char-preview{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,11,28,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:var(--font-sans);color:var(--dd-white)}
+#char-preview .cp-panel{width:100%;max-width:480px;max-height:100%;overflow:auto;background:var(--dd-plum);border-radius:28px 28px 0 0;box-shadow:inset 0 1px 0 rgba(251,247,240,.16);padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#char-preview .cp-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#char-preview .cp-tag{font:500 12px/1 var(--font-sans);padding:8px 12px;border-radius:999px;background:var(--dd-butter);color:var(--dd-ink)}
+#char-preview .cp-x,#char-preview .cp-pause{border:0;border-radius:999px;min-height:40px;padding:0 16px;font:500 13px/1 var(--font-sans);cursor:pointer;background:transparent;color:var(--dd-white);box-shadow:inset 0 0 0 1px rgba(251,247,240,.45)}
+#char-preview .cp-pause{width:100%;margin-top:14px;background:var(--dd-white);color:var(--dd-ink);box-shadow:none}
+#char-preview button:focus-visible{outline:2px solid var(--dd-butter);outline-offset:3px}
+#char-preview .cp-sub{margin:12px 0 14px;font:400 13.5px/1.45 var(--font-sans);color:rgba(251,247,240,.85)}
+#char-preview .cp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}
+#char-preview .cp-item{margin:0;display:grid;gap:6px;justify-items:center}
+#char-preview .cp-stage{--S:min(100%,140px);width:100%;max-width:140px;height:auto;aspect-ratio:1;border-radius:20px}
+#char-preview figcaption{font:400 12px/1.25 var(--font-sans);text-align:center}
+@media (max-height:600px){#char-preview .cp-stage{max-width:96px}}

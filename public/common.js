@@ -1,65 +1,122 @@
-// Shared by the member story (story.html) and the friend quiz (quiz.html): the avatar and the share cards.
-// Both pages set a global W with { year, archetype:{name,body,a1,a2,traits}, props, share:{lived,archetype,traits,brule}, friendUrl, shareUrl }.
+// Wrapped Aura version of the live common.js: the avatar, the glyphs and the share cards, drawn in the Night + Play system.
+// Daydream layer: DM Sans / DM Serif Display, plum-coral and blue-butter card surfaces, cream spark, Daydream confetti.
+// Same functions and the same share flow as ../original/common.js (card, shareCard, mottoCard, shareMotto, openShareSheet).
 function __esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+// Live archetype keys -> Wrapped Aura archetypes.
+const AURA_KEY={builder:'builder',mind:'architect',mystic:'mystic',connection:'heart',body:'vital',authority:'voice'};
+// Night values of aura-<k>-tint/glow/deep/spark (from tokens.css), for drawing on canvas.
+const AURA={
+  mv:{tint:'#7A12D4',glow:'#B517FF',deep:'#12002A',spark:'#FF4FA3'},
+  builder:{tint:'#C98A4E',glow:'#FF8A1F',deep:'#2A1204',spark:'#FF3D6E'},
+  architect:{tint:'#5B78D9',glow:'#2F55FF',deep:'#050A2E',spark:'#FF7A45'},
+  mystic:{tint:'#9C6FC4',glow:'#A43BFF',deep:'#1C0533',spark:'#4FA8FF'},
+  heart:{tint:'#C77AA8',glow:'#F0288A',deep:'#33061F',spark:'#FF8A3D'},
+  vital:{tint:'#7FA595',glow:'#59C29A',deep:'#03100B',spark:'#E8F06A'},
+  voice:{tint:'#C9673F',glow:'#3346E8',deep:'#2B0C04',spark:'#FFC93D'}};
+const myAura=()=>AURA_KEY[W.palette||W.archetype?.key]||'mv';
+
+// ---------- glyphs (white, from the Glyphs component) ----------
+const SPK='M50 0C53 30 70 47 100 50C70 53 53 70 50 100C47 70 30 53 0 50C30 47 47 30 50 0Z';
+function sparkleSVG(w=64){return `<svg class="glyph sparkle twinkle" viewBox="0 0 100 100" width="${w}" aria-hidden="true" fill="#fff"><path d="${SPK}"/></svg>`}
+function sunburstSVG(w=220,full=false){
+  if(full){let l='';for(let a=0;a<360;a+=10)l+=`<line x1="100" y1="100" x2="${(100+98*Math.cos(a*Math.PI/180)).toFixed(1)}" y2="${(100+98*Math.sin(a*Math.PI/180)).toFixed(1)}"/>`;
+    return `<svg class="glyph" viewBox="0 0 200 200" width="${w}" aria-hidden="true"><g stroke="currentColor" stroke-width=".6" opacity=".8">${l}</g></svg>`}
+  const ls=[8,26,44,62,90,118,136,154,172].map(a=>`<line x1="110" y1="150" x2="${(110+160*Math.cos(a*Math.PI/180)).toFixed(1)}" y2="${(150-160*Math.sin(a*Math.PI/180)).toFixed(1)}"/>`).join('');
+  return `<svg class="glyph" viewBox="0 0 220 150" width="${w}" aria-hidden="true"><g stroke="#fff" stroke-width="1" opacity=".85">${ls}</g><line x1="0" y1="149.5" x2="220" y2="149.5" stroke="#fff" stroke-width="1"/></svg>`}
+function orbRows(){let rows='',y=6;for(let i=0;i<11;i++){const hg=3+i*1.15,gap=9-i*.55;rows+=`<rect x="0" y="${y.toFixed(1)}" width="180" height="${hg.toFixed(1)}"/>`;y+=hg+Math.max(2.4,gap)}return {rows,off:((180-y)/2).toFixed(1)}}
+
+// The avatar is the aura itself (open question 2 in the system): a striped orb, with the live build's props as small white marks.
 function avatarSVG(cls,id){
-  const [c1,c2]=W.archetype.body,p=W.props||{};
-  return `<svg class="avatar ${cls||''}" viewBox="0 0 220 220" role="img" aria-label="${__esc(W.archetype.name)} avatar"><defs><radialGradient id="g${id}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
-  ${p.spark?'<g fill="#FFD36B"><path d="M30 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M188 150l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>':''}
-  ${p.lotus?'<g fill="#FF9BC8" stroke="#170C2B" stroke-width="2.5"><path d="M110 212c-18-2-34-10-40-22 14 0 30 6 40 22z"/><path d="M110 212c18-2 34-10 40-22-14 0-30 6-40 22z"/><path d="M110 212c-8-12-8-26 0-36 8 10 8 24 0 36z"/></g>':''}
-  <path d="M110 46C162 46 186 90 183 134C180 178 146 198 110 198C70 198 38 178 36 134C33 90 60 46 110 46Z" fill="url(#g${id})"/>
-  ${p.crown?'<path d="M90 50L96 28L110 43L124 28L130 50Z" fill="#FFD36B" stroke="#170C2B" stroke-width="3" stroke-linejoin="round"/>':''}
-  ${p.flame?'<path d="M176 70c10 8 12 20 4 28-6 6-18 4-20-6-1-6 3-9 3-15 5 3 6 6 7 9 3-5 4-10 6-16z" fill="#FF7A45" stroke="#170C2B" stroke-width="2.5" stroke-linejoin="round"/>':''}
-  <ellipse cx="90" cy="114" rx="7" ry="9" fill="#170C2B"/><ellipse cx="130" cy="114" rx="7" ry="9" fill="#170C2B"/>
-  <circle cx="92.5" cy="110" r="2.5" fill="#fff"/><circle cx="132.5" cy="110" r="2.5" fill="#fff"/>
-  <ellipse cx="76" cy="132" rx="9" ry="5" fill="#FF7FB5" opacity=".7"/><ellipse cx="144" cy="132" rx="9" ry="5" fill="#FF7FB5" opacity=".7"/>
-  <path d="M98 134Q110 148 122 134" stroke="#170C2B" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+  const p=W.props||{},o=orbRows();
+  return `<svg class="avatar ${cls||''}" viewBox="0 0 220 220" role="img" aria-label="${__esc(W.archetype.name)} avatar" fill="#fff">
+  <defs><clipPath id="oc${id}"><circle cx="110" cy="114" r="84"/></clipPath></defs>
+  <g clip-path="url(#oc${id})"><g transform="translate(20 ${(24+ +o.off).toFixed(1)})">${o.rows}</g></g>
+  ${p.spark?`<path transform="translate(22 30) scale(.26)" d="${SPK}"/><path transform="translate(178 160) scale(.18)" d="${SPK}"/>`:''}
+  ${p.crown?'<path d="M92 22L98 6L110 18L122 6L128 22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>':''}
+  ${p.flame?'<path d="M188 62c8 7 9 17 3 23-5 5-15 3-16-5-1-5 2-7 2-12 4 2 5 5 6 7 2-4 3-8 5-13z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>':''}
+  ${p.lotus?'<g fill="none" stroke="#fff" stroke-width="2"><path d="M110 214c-16-2-30-9-36-19 13 0 27 5 36 19z"/><path d="M110 214c16-2 30-9 36-19-13 0-27 5-36 19z"/></g>':''}</svg>`;
 }
 
+// ---------- canvas helpers ----------
+function _blob(x,cx,cy,rx,ry,col){x.save();x.translate(cx,cy);x.scale(1,ry/rx);const g=x.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,col);g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(-rx,-rx,2*rx,2*rx);x.restore()}
+let _noise=null;function _grain(x,w,h){if(!_noise){const n=document.createElement('canvas');n.width=n.height=180;const c=n.getContext('2d'),d=c.createImageData(180,180);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}c.putImageData(d,0,0);_noise=n}
+  x.save();x.globalCompositeOperation='overlay';x.globalAlpha=.22;x.fillStyle=x.createPattern(_noise,'repeat');x.fillRect(0,0,w,h);x.restore()}
+// One aura card on the Night ground: the spectrum recipe (tint, deep, glow, spark), a veil, a bottom veil, and grain.
+// Daydream immersive surface: plum ground, lilac/coral/amber blooms, bottom scrim, film grain. Full bleed.
+const DD={coral:{g:'#210B29',b:[[.25,.28,.55,'#D8C6FF'],[.9,.52,.62,'#FF634E'],[.58,.86,.7,'#F9B862']]},
+  blue:{g:'#234EE8',b:[[.85,.12,.6,'#EFF6B1'],[.1,.9,.7,'#5B7BFF'],[.6,.55,.5,'#2C3FC9']]}};
+function _ddCard(x,Wd,H,v){const D=DD[v]||DD.coral;x.fillStyle=D.g;x.fillRect(0,0,Wd,H);x.save();x.filter='blur(40px)';
+  D.b.forEach(([bx,by,r,c])=>_blob(x,Wd*bx,H*by,Wd*r,H*r*.8,c));x.filter='none';
+  const g=x.createLinearGradient(0,H,0,H*.38);g.addColorStop(0,'rgba(16,11,28,.82)');g.addColorStop(.45,'rgba(16,11,28,.5)');g.addColorStop(1,'rgba(16,11,28,0)');x.fillStyle=g;x.fillRect(0,0,Wd,H);
+  x.globalAlpha=.9;_grain(x,Wd,H);x.restore()}
+function _auraCard(x,Wd,H,k,inset=28,rad=72){return _ddCard(x,Wd,H,'coral');const A=AURA[k]||AURA.mv;x.fillStyle='#050608';x.fillRect(0,0,Wd,H);
+  x.save();x.beginPath();x.roundRect(inset,inset,Wd-2*inset,H-2*inset,rad);x.clip();
+  x.fillStyle=A.tint;x.fillRect(0,0,Wd,H);x.filter='blur(60px)';
+  _blob(x,Wd*.64,H*.58,Wd*.40,H*.40,A.tint);_blob(x,Wd*.24,H*.16,Wd*.56,H*.40,A.deep);_blob(x,Wd*.22,H*.88,Wd*.60,H*.52,A.glow);_blob(x,Wd*.88,H*.56,Wd*.44,H*.38,A.spark);
+  x.filter='none';let g=x.createLinearGradient(0,0,Wd*.6,H*.55);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,Wd,H);
+  g=x.createLinearGradient(0,H,0,H*.55);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.3,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,Wd,H);
+  _grain(x,Wd,H);x.restore();x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=2;x.beginPath();x.roundRect(inset,inset,Wd-2*inset,H-2*inset,rad);x.stroke()}
+const DSPK='M50 0L59 40L100 50L59 59L50 100L41 59L0 50L41 40Z';
+function _sparkle(x,cx,cy,s){x.save();x.translate(cx-s*.42,cy-s/2);x.scale(s*.84/100,s/100);x.shadowColor='#FFF0D9';x.shadowBlur=36;x.fillStyle='#FFF8EB';x.fill(new Path2D(DSPK));x.restore()}
+function _glass(x,X,Y,w,h,r){x.save();x.fillStyle='rgba(251,247,240,.12)';x.beginPath();x.roundRect(X,Y,w,h,r);x.fill();x.strokeStyle='rgba(251,247,240,.35)';x.lineWidth=2;x.stroke();x.restore()}
+// Canvas text with every number in DM Serif Display (same rule as the page's .nm numerals), words in the given sans.
+const _SERIF='"DM Serif Display", Georgia, serif',_NUMRE=/(\d+(?:[.,:\/]\d+)*%?)/;
+function _mixText(x,txt,X,Y,sansFont){const px=/(\d+(?:\.\d+)?)px/.exec(sansFont)[1],serif=`400 ${px}px ${_SERIF}`,parts=String(txt).split(_NUMRE);
+  const ws=parts.map((t,i)=>{x.font=i%2?serif:sansFont;return t?x.measureText(t).width:0}),tot=ws.reduce((a,b)=>a+b,0),al=x.textAlign;
+  let sx=al==='center'?X-tot/2:al==='right'||al==='end'?X-tot:X;x.save();x.textAlign='left';
+  parts.forEach((t,i)=>{if(t){x.font=i%2?serif:sansFont;x.fillText(t,sx,Y)}sx+=ws[i]});x.restore();x.font=sansFont}
+async function _fonts(){await document.fonts.ready;try{await Promise.all(['400 40px "DM Sans"','500 40px "DM Sans"','400 80px "DM Serif Display"','italic 400 80px "DM Serif Display"'].map(f=>document.fonts.load(f)))}catch(e){}}
+
 // The share image. 'story' = 1080x1920 for Stories, 'feed' = 1080x1350 for feed posts.
-// Loud and proud: a bold archetype colour field, gold rays, their avatar (or their own photo), the laws badge,
-// the rank line. Nothing private: no money, email or ids. A photo they add never leaves the phone.
-const CARD_BG={builder:['#FF7A00','#FF2E93'],mind:['#1E5BFF','#7A12D4'],mystic:['#7A12D4','#FF2E93'],connection:['#FF2E93','#FF7A45'],body:['#00B386','#1E5BFF'],authority:['#FF7A00','#7A12D4']};
+// Same content as the live card (their archetype character or their own photo, archetype, what they worked on, the laws badge, rank or brule,
+// the friend link), drawn as one aura card in their archetype colours. Nothing private: no money, email or ids.
 async function card(format='story'){
-  await document.fonts.ready;
+  await _fonts();
   const Wd=1080,H=format==='feed'?1350:1920,k=H/1920,fk=format==='feed'?.82:1,Y=v=>Math.round(v*k);
   const c=document.createElement('canvas');c.width=Wd;c.height=H;const x=c.getContext('2d');
   const fit=(txt,weight,family,max,min,width)=>{let f=max;do{x.font=`${weight} ${f}px ${family}`;f-=4}while(x.measureText(txt).width>width&&f>min)};
-  const [b1,b2]=CARD_BG[W.palette]||['#7A12D4','#FF2E93'];
-  const g=x.createLinearGradient(0,0,Wd,H);g.addColorStop(0,b1);g.addColorStop(1,b2);x.fillStyle=g;x.fillRect(0,0,Wd,H);
-  x.filter='blur(120px)';x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(220,Y(380),480,0,7);x.fill();x.fillStyle='rgba(255,201,60,.35)';x.beginPath();x.arc(900,Y(1600),520,0,7);x.fill();x.filter='none';
-  // big ray burst behind the hero
-  const av=Math.round(560*(format==='feed'?.62:1)),cy=Y(520);
-  x.save();x.translate(540,cy);for(let a=0;a<28;a++){x.rotate(Math.PI/14);const rg=x.createLinearGradient(0,0,0,-av);rg.addColorStop(0,'rgba(255,201,60,.8)');rg.addColorStop(1,'rgba(255,201,60,0)');x.fillStyle=rg;x.beginPath();x.moveTo(0,0);x.lineTo(-30*fk,-av);x.lineTo(30*fk,-av);x.closePath();x.fill()}x.restore();
-  if(W.selfie){ // their own face in a gold ring, avatar as a sticker
+  _auraCard(x,Wd,H,myAura());
+  _sparkle(x,Wd-170,Y(190),110*fk);
+  const av=Math.round(520*(format==='feed'?.62:1)),cy=Y(500);
+  if(W.selfie){ // their own face in a thin white ring, the orb as a sticker
     const ph=new Image();ph.src=W.selfie;await ph.decode();const R=av*.42;
     x.save();x.beginPath();x.arc(540,cy,R,0,7);x.closePath();x.clip();const sc=Math.max(2*R/ph.width,2*R/ph.height);x.drawImage(ph,540-ph.width*sc/2,cy-ph.height*sc/2,ph.width*sc,ph.height*sc);x.restore();
-    x.lineWidth=16*fk;x.strokeStyle='#FFC93C';x.beginPath();x.arc(540,cy,R,0,7);x.stroke();
-    const st=new Image();st.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG('','cards').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${av*.42}" height="${av*.42}" `));await st.decode();x.drawImage(st,540+R*.45,cy+R*.25,av*.42,av*.42);
+    x.save();x.shadowColor='rgba(255,255,255,.6)';x.shadowBlur=40;x.lineWidth=4;x.strokeStyle='#FBF7F0';x.beginPath();x.arc(540,cy,R,0,7);x.stroke();x.restore();
+    // Their archetype character (static first frame) as the sticker; the orb only if there is no approved character.
+    const ck=typeof charKeyFor==='function'?charKeyFor(W.archetype):null,ss=Math.round(av*.42);let drew=false;
+    if(ck){try{await drawCharTile(x,ck,Math.round(540+R*.42),Math.round(cy+R*.2),ss,{a:W.archetype});drew=true}catch(e){}}
+    if(!drew){const st=new Image();st.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG('','cards').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${av*.36}" height="${av*.36}" `));await st.decode();x.drawImage(st,540+R*.5,cy+R*.3,av*.36,av*.36)}
   } else {
-    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG('','card').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${av}" height="${av}" `));await img.decode();x.drawImage(img,540-av/2,cy-av/2,av,av);
+    // Their archetype character, static first frame, in a soft-corner identity tile (same-origin image: canvas stays exportable).
+    const ck=typeof charKeyFor==='function'?charKeyFor(W.archetype):null,cs=Math.round(av*.88);let drew=false;
+    if(ck){try{await drawCharTile(x,ck,540-cs/2,cy-cs/2,cs,{a:W.archetype});drew=true}catch(e){}}
+    if(!drew){const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG('','card').replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${av}" height="${av}" `));await img.decode();
+    x.save();x.shadowColor='rgba(255,255,255,.55)';x.shadowBlur=50;x.drawImage(img,540-av/2,cy-av/2,av,av);x.restore()}
   }
-  x.textAlign='center';x.fillStyle='#fff';x.font=`700 ${32*fk}px "Space Mono", monospace`;x.fillText(`MY MINDVALLEY ${W.year}`,540,Y(880));
-  x.fillStyle='#FFC93C';x.font=`italic 400 ${80*fk}px "Instrument Serif", Georgia, serif`;x.fillText("I'm",540,Y(975));
-  x.fillStyle='#fff';fit(W.share.archetype,'800','Syne, sans-serif',124*fk,50,960);x.fillText(W.share.archetype,540,Y(1095));
-  // What they worked on, in words a stranger understands ("memory · AI · public speaking"); traits if unknown.
-  const chips=(W.share.skills&&W.share.skills.length?W.share.skills:W.share.traits).map(t=>t.charAt(0).toUpperCase()+t.slice(1));
-  if(W.share.skills&&W.share.skills.length){x.fillStyle='rgba(255,255,255,.85)';x.font=`700 ${24*fk}px "Space Mono", monospace`;x.fillText(W.share.chipsLabel||'THIS YEAR I WORKED ON',540,Y(1150))}
-  let cf=34*fk;do{x.font=`800 ${cf}px Inter, sans-serif`;cf-=2}while(chips.reduce((a,t)=>a+x.measureText(t).width+60*fk+20,0)>960&&cf>18);
-  const tw=chips.map(t=>x.measureText(t).width+60*fk);let cx=540-(tw.reduce((a,b)=>a+b,0)+20*(tw.length-1))/2;const cy2=Y(W.share.skills&&W.share.skills.length?1170:1140);
-  chips.forEach((t,i)=>{x.fillStyle='#fff';x.beginPath();x.roundRect(cx,cy2,tw[i],72*fk,36*fk);x.fill();x.fillStyle='#170C2B';x.fillText(t,cx+tw[i]/2,cy2+48*fk);cx+=tw[i]+20});
-  const bh=176*fk,by=Y(1278);x.fillStyle='#FFC93C';x.beginPath();x.roundRect(140,by,800,bh,40);x.fill();
-  x.fillStyle='#170C2B';x.font=`800 ${100*fk}px Syne, sans-serif`;x.textAlign='left';const bg=W.share.badge||{big:`${W.share.lived}/10`,lines:['Laws of the','Extraordinary Mind','lived this year']};const lt=bg.big,lw=x.measureText(lt).width;
-  x.font=`800 ${30*fk}px Inter, sans-serif`;const tw2=Math.max(...bg.lines.map(t=>x.measureText(t).width)),gx=540-(lw+36+tw2)/2;
-  x.font=`800 ${100*fk}px Syne, sans-serif`;x.fillText(lt,gx,by+bh*.7);
-  x.font=`800 ${30*fk}px Inter, sans-serif`;const tx=gx+lw+36;bg.lines.forEach((t,i)=>x.fillText(t,tx,by+bh*[.4,.64,.87][i]));
+  x.textAlign='center';x.fillStyle='#FBF7F0';x.letterSpacing='0px';x.globalAlpha=.85;_mixText(x,`My Mindvalley ${W.year}`,540,Y(860),`500 ${30*fk}px "DM Sans", sans-serif`);x.globalAlpha=1;x.letterSpacing='0px';
+  x.font=`italic 400 ${76*fk}px "DM Serif Display", Georgia, serif`;x.fillText("I'm",540,Y(950));
+  x.letterSpacing=`${-4*fk}px`;fit(W.share.archetype,'400','"DM Sans", sans-serif',124*fk,50,940);_mixText(x,W.share.archetype,540,Y(1072),x.font);x.letterSpacing='0px';
+  // What they worked on, in words a stranger understands; traits if unknown.
+  const skills=W.share.skills&&W.share.skills.length,chips=(skills?W.share.skills:W.share.traits).map(t=>t.charAt(0).toUpperCase()+t.slice(1));
+  if(skills){x.globalAlpha=.8;x.font=`500 ${26*fk}px "DM Sans", sans-serif`;x.fillText(W.share.chipsLabel||'This year I worked on',540,Y(1140));x.letterSpacing='0px';x.globalAlpha=1}
+  let cf=34*fk;do{x.font=`400 ${cf}px "DM Sans", sans-serif`;cf-=2}while(chips.reduce((a,t)=>a+x.measureText(t).width+60*fk+20,0)>960&&cf>18);
+  const tw=chips.map(t=>x.measureText(t).width+60*fk);let cx=540-(tw.reduce((a,b)=>a+b,0)+20*(tw.length-1))/2;const cy2=Y(skills?1166:1130);
+  chips.forEach((t,i)=>{x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.roundRect(cx,cy2,tw[i],72*fk,36*fk);x.fill();x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=2;x.stroke();x.fillStyle='#FBF7F0';_mixText(x,t,cx+tw[i]/2,cy2+47*fk,x.font);cx+=tw[i]+20});
+  // The badge: a glass card with a dot-matrix number
+  const bh=184*fk,by=Y(1282);_glass(x,140,by,800,bh,44);
+  x.fillStyle='#FBF7F0';x.textAlign='left';const bg=W.share.badge||{big:`${W.share.lived}/10`,lines:['Laws of the','Extraordinary Mind','lived this year']};const lt=bg.big;
+  x.letterSpacing=`${-2*fk}px`;x.font=`400 ${110*fk}px ${_SERIF}`;const lw=x.measureText(lt).width;
+  x.font=`400 ${30*fk}px "DM Sans", sans-serif`;const tw2=Math.max(...bg.lines.map(t=>x.measureText(t).width)),gx=540-(lw+40+tw2)/2;
+  x.font=`400 ${110*fk}px ${_SERIF}`;x.fillText(lt,gx,by+bh*.72);x.letterSpacing='0px';
+  x.font=`400 ${30*fk}px "DM Sans", sans-serif`;const tx=gx+lw+40;bg.lines.forEach((t,i)=>_mixText(x,t,tx,by+bh*[.38,.6,.82][i],x.font));
   x.textAlign='center';
-  if(W.share.status){const y=Y(1490),t=`★  ${W.share.status}`;fit(t,'800','Inter, sans-serif',40*fk,22,820);const w=x.measureText(t).width+70;
-    x.fillStyle='#fff';x.beginPath();x.roundRect(540-w/2,y,w,86*fk,43*fk);x.fill();x.fillStyle='#170C2B';x.fillText(t,540,y+57*fk)}
-  else if(W.share.brule&&format==='story'){x.fillStyle='rgba(255,255,255,.85)';x.font='700 26px "Space Mono", monospace';x.fillText('BRULE I BROKE',540,1515);
-    x.fillStyle='#fff';fit(`"${W.share.brule}"`,'800','Inter, sans-serif',48,24,860);x.fillText(`"${W.share.brule}"`,540,1580);const w=x.measureText(`"${W.share.brule}"`).width;x.fillStyle='#FFC93C';x.fillRect(540-w/2,1563,w,7)}
-  x.fillStyle='#fff';x.font=`700 ${38*fk}px Inter, sans-serif`;x.fillText('How many laws do you live?  @mindvalley',540,H-Y(180));
-  x.fillStyle='#FFC93C';x.font=`800 ${40*fk}px Inter, sans-serif`;x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,H-Y(118));
+  if(W.share.status){const y=Y(1500),t=W.share.status;fit(t,'400','"DM Sans", sans-serif',38*fk,22,780);const w=x.measureText(t).width+110;
+    x.fillStyle='#FBF7F0';x.beginPath();x.roundRect(540-w/2,y,w,84*fk,42*fk);x.fill();_sparkle(x,540-w/2+42,y+42*fk,30);x.fillStyle='#191522';_mixText(x,t,555,y+55*fk,x.font)}
+  else if(W.share.brule&&format==='story'){x.globalAlpha=.8;x.font='500 26px "DM Sans", sans-serif';x.fillText('Brule I broke',540,1530);x.letterSpacing='0px';x.globalAlpha=1;
+    const q=`«${W.share.brule}»`;fit(q,'400','"DM Sans", sans-serif',40,22,860);_mixText(x,q,540,1592,x.font);const w=x.measureText(q).width;x.fillStyle='#FBF7F0';x.fillRect(540-w/2,1578,w,3)}
+  x.fillStyle='#FBF7F0';x.font=`400 ${40*fk}px "DM Sans", sans-serif`;x.fillText('How many laws do you live?',540,H-Y(184));
+  x.globalAlpha=.85;x.font=`400 ${30*fk}px "DM Sans", sans-serif`;x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,H-Y(124));x.globalAlpha=1;
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 
@@ -70,24 +127,25 @@ async function shareCard(format='story'){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 
-// The motto card: pure type, made to be posted. "My 2026 motto: Unf*ckwithable."
+// The motto card: pure type on a horizon, made to be posted.
 async function mottoCard(){
-  await document.fonts.ready;
-  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
-  const [b1,b2]=CARD_BG[W.palette]||['#7A12D4','#FF2E93'];const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,b1);g.addColorStop(1,b2);x.fillStyle=g;x.fillRect(0,0,1080,1920);
-  x.save();x.translate(540,960);for(let a=0;a<36;a++){x.rotate(Math.PI/18);x.fillStyle='rgba(255,255,255,.06)';x.beginPath();x.moveTo(0,0);x.lineTo(-60,-1400);x.lineTo(60,-1400);x.closePath();x.fill()}x.restore();
-  x.textAlign='center';
-  const block=(label,text,y,maxF,col)=>{x.fillStyle='#FFC93C';x.font='700 34px "Space Mono", monospace';x.fillText(label,540,y);
-    const words=text.split(' ');let f=maxF,lines=[];for(;f>=56;f-=6){x.font=`800 ${f}px Syne, sans-serif`;lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>940&&cur){lines.push(cur);cur=w}else cur=t}lines.push(cur);if(lines.length<=2&&lines.every(l=>x.measureText(l).width<=960))break}
-    x.fillStyle=col;lines.forEach((l,i)=>x.fillText(l,540,y+f*1.05+i*f*1.02));return y+f*1.05+(lines.length-1)*f*1.02};
-  const end1=block(`MY ${W.year} WORD`,W.motto,W.word2027?520:760,170,'#fff');
-  if(W.word2027){x.fillStyle='rgba(255,255,255,.6)';x.font='800 60px Inter, sans-serif';x.fillText('↓',540,end1+120)}
-  const end2=W.word2027?block(`MY ${W.year+1} WORD`,W.word2027,end1+230,200,'#FFC93C'):end1;
-  if(!W.word2027&&W.mottoDef){x.fillStyle='#fff';x.font='italic 400 56px "Instrument Serif", Georgia, serif';const ws=W.mottoDef.split(' ');let line='',y=end1+110;for(const w of ws){const t=line?line+' '+w:w;if(x.measureText(t).width>900&&line){x.fillText(line,540,y);line=w;y+=66}else line=t}x.fillText(line,540,y)}
-  if(W.motto2027){x.fillStyle='#fff';x.font='italic 400 52px "Instrument Serif", Georgia, serif';const ws=W.motto2027.split(' ');let line='',y=end2+90;for(const w of ws){const t=line?line+' '+w:w;if(x.measureText(t).width>900&&line){x.fillText(line,540,y);line=w;y+=62}else line=t}x.fillText(line,540,y)}
-  x.font='italic 400 52px "Instrument Serif", Georgia, serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText(W.share.archetype,540,1600);
-  x.fillStyle='#fff';x.font='700 38px Inter, sans-serif';x.fillText(`What's your ${W.year} word?`,540,1740);
-  x.fillStyle='#FFC93C';x.font='800 40px Inter, sans-serif';x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,1800);
+  await _fonts();
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),A=AURA[myAura()];
+  _ddCard(x,1080,1920,'blue');
+  _sparkle(x,880,260,100);
+  x.textAlign='center';x.fillStyle='#FBF7F0';
+  const block=(label,text,y,maxF)=>{x.globalAlpha=.85;_mixText(x,label,540,y,'500 32px "DM Sans", sans-serif');x.letterSpacing='0px';x.globalAlpha=1;
+    const words=text.split(' ');let f=maxF,lines=[];for(;f>=56;f-=6){x.font=`400 ${f}px "DM Sans", sans-serif`;x.letterSpacing=`${-f*.05}px`;lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>940&&cur){lines.push(cur);cur=w}else cur=t}lines.push(cur);if(lines.length<=2&&lines.every(l=>x.measureText(l).width<=960))break}
+    lines.forEach((l,i)=>x.fillText(l,540,y+f*1.0+i*f*1.0));x.letterSpacing='0px';return y+f*1.0+(lines.length-1)*f*1.0};
+  const end1=block(`My ${W.year} word`,W.motto,W.word2027?500:740,180);
+  if(W.word2027){x.globalAlpha=.6;x.font='400 60px "DM Sans", sans-serif';x.fillText('↓',540,end1+120);x.globalAlpha=1}
+  const end2=W.word2027?block(`My ${W.year+1} word`,W.word2027,end1+230,200):end1;
+  const para=(txt,y)=>{x.font='italic 400 52px "DM Serif Display", Georgia, serif';const ws=txt.split(' ');let line='';for(const w of ws){const t=line?line+' '+w:w;if(x.measureText(t).width>900&&line){x.fillText(line,540,y);line=w;y+=62}else line=t}x.fillText(line,540,y)};
+  if(!W.word2027&&W.mottoDef)para(W.mottoDef,end1+110);
+  if(W.motto2027)para(W.motto2027,end2+90);
+  x.font='italic 400 50px "DM Serif Display", Georgia, serif';x.globalAlpha=.9;x.fillText(W.share.archetype,540,1600);x.globalAlpha=1;
+  _mixText(x,`What's your ${W.year} word?`,540,1736,'400 40px "DM Sans", sans-serif');
+  x.globalAlpha=.85;x.font='400 30px "DM Sans", sans-serif';x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,1796);x.globalAlpha=1;
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 async function shareMotto(){
@@ -97,28 +155,26 @@ async function shareMotto(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 
-// Share panel: a web page cannot open Instagram's Story editor directly (only native apps can), so we make the
-// share sheet route obvious: card ready, link copied for the link sticker, then the phone's share sheet.
-// The image is made BEFORE the tap on "Open Instagram", so navigator.share runs inside the tap (Safari requires it).
+// Share panel: same three-step Instagram route as the live build, as a Night sheet with the glow CTA.
 async function openShareSheet(kind='story'){
   document.getElementById('mvw-sheet')?.remove();
-  const css=`#mvw-sheet{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,4,24,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:Inter,system-ui,sans-serif;animation:mvwF .2s ease}
-  #mvw-sheet .p{width:100%;max-width:480px;background:#fff;color:#170C2B;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:mvwU .35s cubic-bezier(.2,.9,.3,1.1)}
-  #mvw-sheet .mvw-top{position:static;display:flex;gap:16px;align-items:center;margin:0;padding:0;transform:none}#mvw-sheet .mvw-img{position:static;flex:none;width:92px;aspect-ratio:9/16;object-fit:cover;border-radius:14px;box-shadow:0 8px 24px rgba(23,12,43,.25);background:#eee}
-  #mvw-sheet .feed .mvw-img{aspect-ratio:4/5}#mvw-sheet .mvw-h{position:static;font:800 22px/1.15 Syne,Inter,sans-serif;letter-spacing:-.01em;text-transform:none;color:#170C2B;margin:0 0 6px}#mvw-sheet .mvw-sub{position:static;font:500 14px/1.4 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#170C2B;opacity:.7;margin:0}
-  #mvw-sheet ol{list-style:none;padding:0;margin:18px 0;display:grid;gap:10px}#mvw-sheet li{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:600}
-  #mvw-sheet li b{flex:none;width:30px;height:30px;border-radius:50%;background:#7A12D4;color:#fff;display:grid;place-items:center;font-size:14px}
-  #mvw-sheet .ok{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#E7F8EE;color:#13804B;font-size:12px;font-weight:800}
-  #mvw-sheet .go{width:100%;border:0;border-radius:99px;padding:17px;font:800 17px Inter,sans-serif;color:#fff;background:linear-gradient(90deg,#F58529,#DD2A7B,#8134AF,#515BD4);cursor:pointer}
-  #mvw-sheet .go[disabled]{opacity:.5}#mvw-sheet .x{width:100%;border:0;background:none;padding:12px;font:600 15px Inter,sans-serif;color:#170C2B;opacity:.6;cursor:pointer}
+  const css=`#mvw-sheet{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:"Inter Tight",system-ui,sans-serif;animation:mvwF .3s ease}
+  #mvw-sheet .p{width:100%;max-width:480px;background:#16171C;color:#fff;border-radius:32px 32px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);padding:24px 22px calc(22px + env(safe-area-inset-bottom));animation:mvwU .6s cubic-bezier(.22,1,.36,1)}
+  #mvw-sheet .mvw-top{position:static;display:flex;gap:16px;align-items:center;margin:0;padding:0;transform:none}#mvw-sheet .mvw-img{position:static;flex:none;width:92px;aspect-ratio:9/16;object-fit:cover;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);background:#050608}
+  #mvw-sheet .feed .mvw-img{aspect-ratio:4/5}#mvw-sheet .mvw-h{position:static;font:300 24px/1.15 "Inter Tight",sans-serif;letter-spacing:-.02em;text-transform:none;color:#fff;margin:0 0 6px}#mvw-sheet .mvw-sub{position:static;font:400 14px/1.4 "Inter Tight",sans-serif;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.62);margin:0}
+  #mvw-sheet ol{list-style:none;padding:0;margin:20px 0;display:grid;gap:12px}#mvw-sheet li{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:400}#mvw-sheet li strong{font-weight:500}
+  #mvw-sheet li b{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:#16131F;display:grid;place-items:center;font:400 15px "DM Serif Display",Georgia,serif}
+  #mvw-sheet .ok{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:99px;background:#E4F25C;color:#16131F;font-size:12px;font-weight:500}
+  #mvw-sheet .go{width:100%;border:0;border-radius:99px;min-height:54px;font:500 17px "Inter Tight",sans-serif;color:#fff;background:linear-gradient(90deg,#CC3524,#A3239E);box-shadow:0 14px 34px -10px #A3239E;cursor:pointer}
+  #mvw-sheet .go[disabled]{opacity:.5}#mvw-sheet .x{width:100%;border:0;background:none;padding:14px;font:400 15px "Inter Tight",sans-serif;color:rgba(255,255,255,.62);cursor:pointer}
+  #mvw-sheet .go:focus-visible,#mvw-sheet .x:focus-visible{outline:2px solid #E4F25C;outline-offset:3px}
   @keyframes mvwU{from{transform:translateY(100%)}}@keyframes mvwF{from{opacity:0}}`;
-  const isMotto=kind==='motto', fmt=isMotto?'story':kind;
-  const link=(W.shareUrl||W.friendUrl)+((W.shareUrl||W.friendUrl).includes('?')?'&':'?')+'utm_content='+(isMotto?'word':fmt);
-  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live? @mindvalley ${link}`:`I'm ${W.share.archetype}. My ${W.year} with @mindvalley. How many of the 10 Laws do you live? ${link}`;
+  const link=W.shareUrl||W.friendUrl, isMotto=kind==='motto', fmt=isMotto?'story':kind;
+  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live? ${link}`:`I'm ${W.share.archetype}. My ${W.year} with Mindvalley. How many of the 10 Laws do you live? ${link}`;
   const copyText=fmt==='story'?link:caption;
   const canFiles=!!(navigator.canShare&&navigator.share);
   const steps=fmt==='story'
-    ?[`Tap <strong>Instagram</strong>`,`Choose <strong>Story</strong>`,`Tag <strong>@mindvalley</strong> and add a <strong>link sticker</strong> <span class="ok" id="mvw-ok">Link copied</span>`]
+    ?[`Tap <strong>Instagram</strong>`,`Choose <strong>Story</strong>`,`Add a <strong>link sticker</strong> and paste <span class="ok" id="mvw-ok">Link copied</span>`]
     :[`Tap <strong>Instagram</strong>`,`Choose <strong>Post</strong>`,`Paste your caption <span class="ok" id="mvw-ok">Caption copied</span>`];
   const el=document.createElement('div');el.id='mvw-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Share to Instagram');
   el.innerHTML=`<style>${css}</style><div class="p ${fmt}"><div class="mvw-top"><img class="mvw-img" alt="" id="mvw-img"><div><div class="mvw-h">${fmt==='story'?'Share to your Story':'Post to your feed'}</div><p class="mvw-sub">${canFiles?'Three taps and it’s up.':'Save your card, then post it from your phone.'}</p></div></div>
@@ -128,7 +184,7 @@ async function openShareSheet(kind='story'){
   document.body.appendChild(el);
   el.querySelector('#mvw-x').onclick=()=>el.remove();
   const copy=()=>{try{navigator.clipboard&&navigator.clipboard.writeText(copyText).catch(()=>{})}catch(e){}};
-  copy(); // copy right away too, so the step already reads true
+  copy();
   const blob=await (isMotto?mottoCard():card(fmt));
   const name=`mindvalley-wrapped-${W.year}-${isMotto?'word':fmt}.png`,file=new File([blob],name,{type:'image/png'});
   el.querySelector('#mvw-img').src=URL.createObjectURL(blob);
