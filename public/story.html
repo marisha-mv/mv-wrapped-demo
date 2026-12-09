@@ -8,8 +8,8 @@
 <meta name="claude:search" content="A personalised year-in-review story for a Mindvalley member, told as tap-through slides with sound, ending in an archetype reveal where the member meets their animated illustrated character and a shareable summary card. Daydream style: soft gradient grounds, grain, DM Sans with serif accents. Like a Spotify Wrapped story.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=DM+Serif+Display:ital@0;1&display=swap">
-<link rel="stylesheet" href="/static/tokens.css">
-<link rel="stylesheet" href="/static/aura-surface.css">
+<link rel="stylesheet" href="static/tokens.css">
+<link rel="stylesheet" href="static/aura-surface.css">
 <style>
 /* Wrapped Aura (Night + Play) mapped onto the live Wrapped build.
    Same slides, data, timing, taps, holds, guesses and sound cues as ../original/. What changes:
@@ -186,17 +186,17 @@ body{display:grid;place-items:center;background:radial-gradient(60% 50% at 30% 2
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.r,.w{opacity:1!important}}
 .still *{animation:none!important;transition:none!important}.still .r,.still .w{opacity:1!important}
 </style>
-<link rel="stylesheet" href="/static/daydream.css">
-<link rel="stylesheet" href="/static/characters.css">
-<link rel="stylesheet" href="/static/orb.css">
+<link rel="stylesheet" href="static/daydream.css">
+<link rel="stylesheet" href="static/characters.css">
+<link rel="stylesheet" href="static/orb.css">
 </head>
 <body>
 <div id="root"></div>
 <script>window.W_DATA=/*__WRAPPED__*/null;</script>
-<script src="/static/common.js"></script>
-<script src="/static/characters.js"></script>
-<script src="/static/orb.js"></script>
-<script src="/static/star.js"></script>
+<script src="static/common.js"></script>
+<script src="static/characters.js"></script>
+<script src="static/orb.js"></script>
+<script src="static/star.js"></script>
 <script>
 const W=window.W_DATA;
 const root=document.getElementById('root');
@@ -413,7 +413,7 @@ function render(){
   const S=W.slides;
   root.innerHTML=`<div class="phone" id="phone" aria-label="Your Wrapped. Tap right to go forward, left to go back. Hold to pause.">
     <div class="bars">${S.map(()=>'<div class="bar"><i></i></div>').join('')}</div>
-    <div class="top"><span class="wm" role="img" aria-label="Mindvalley"><img class="wm-w" src="/static/brand/mindvalley-wordmark-white.png" alt="" width="3608" height="564"><img class="wm-k" src="/static/brand/mindvalley-wordmark-black.png" alt="" width="3608" height="564"></span><span class="ch" id="ch"></span><button class="snd" id="snd" type="button" data-on="0" aria-pressed="false" aria-label="Enable sound" title="Enable sound"><svg class="snd-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4z"/><g class="snd-waves"><path d="M14.9 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M17.6 7a7.2 7.2 0 0 1 0 10"/></g><path class="snd-slash" d="M4 4.5l15.5 15"/></svg></button></div>
+    <div class="top"><span class="wm" role="img" aria-label="Mindvalley"><img class="wm-w" src="static/brand/mindvalley-wordmark-white.png" alt="" width="3608" height="564"><img class="wm-k" src="static/brand/mindvalley-wordmark-black.png" alt="" width="3608" height="564"></span><span class="ch" id="ch"></span><button class="snd" id="snd" type="button" data-on="0" aria-pressed="false" aria-label="Enable sound" title="Enable sound"><svg class="snd-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6h3.1L11.4 6v12l-4.3-3.6H4z"/><g class="snd-waves"><path d="M14.9 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M17.6 7a7.2 7.2 0 0 1 0 10"/></g><path class="snd-slash" d="M4 4.5l15.5 15"/></svg></button></div>
     ${S.map(slideHTML).join('')}<canvas id="fx"></canvas>
     <div class="start dd-imm dd-coral" id="start"><div class="frame"><span class="grain"></span></div><div class="spk dd-spark" aria-hidden="true"><i></i></div><div class="k">Mindvalley · ${nm(W.year)}</div><h1 class="big">${kinetic(`${W.firstName?W.firstName+', your':'Your'} _${W.year}_, Wrapped.`)}</h1><p class="sub">Turn your sound on.</p><button class="play" id="play" type="button"><i></i>Play my year</button>${W.demo?'<button class="char-preview-link" id="charprev" type="button">Design preview: all six characters</button>':''}</div>
   </div>${demoNav()}`;

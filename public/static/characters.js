@@ -4,12 +4,12 @@
 // original 3S x 2S sheet and positions -col*S, -row*S (expressed as col*50%, row*100%).
 const CHAR_COLS=3,CHAR_ROWS=2,CHAR_FRAMES=6,CHAR_FRAME_MS=167,CHAR_ENTRANCE_MS=900;
 const CHARACTERS={
-  builder:  {name:'The Quiet Builder', src:'/static/chars/the-quiet-builder.webp'},
-  architect:{name:'The Mind Architect',src:'/static/chars/the-mind-architect.webp'},
-  mystic:   {name:'The Mystic',        src:'/static/chars/the-mystic.webp'},
-  heart:    {name:'The Heart Opener',  src:'/static/chars/the-heart-opener.webp'},
-  vital:    {name:'The Vital One',     src:'/static/chars/the-vital-one.webp'},
-  voice:    {name:'The Voice',         src:'/static/chars/the-voice.webp'}};
+  builder:  {name:'The Quiet Builder', src:'static/chars/the-quiet-builder.webp'},
+  architect:{name:'The Mind Architect',src:'static/chars/the-mind-architect.webp'},
+  mystic:   {name:'The Mystic',        src:'static/chars/the-mystic.webp'},
+  heart:    {name:'The Heart Opener',  src:'static/chars/the-heart-opener.webp'},
+  vital:    {name:'The Vital One',     src:'static/chars/the-vital-one.webp'},
+  voice:    {name:'The Voice',         src:'static/chars/the-voice.webp'}};
 const _charNorm=s=>String(s||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z]/g,'');
 const _CHAR_BY_NAME=Object.fromEntries(Object.entries(CHARACTERS).map(([k,c])=>[_charNorm(c.name),k]));
 // The archetype's real name decides the character. With no name, its live key decides (via AURA_KEY).

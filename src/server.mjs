@@ -58,7 +58,7 @@ for (const dir of ['', 'chars/', 'brand/']) {
 }
 // Each deploy gets a new ?v= on the story's styles and scripts, so phones never mix an old cached file with a new page.
 const BUILD = createHash('sha256').update([...STATIC.values()].map((a) => a.body).concat(COMMON).join('')).digest('hex').slice(0, 10);
-const TEMPLATE = readFileSync(new URL('../public/story.html', import.meta.url), 'utf8').replace(/"\/static\/([\w.\/-]+\.(?:css|js))"/g, `"/static/$1?v=${BUILD}"`);
+const TEMPLATE = readFileSync(new URL('../public/story.html', import.meta.url), 'utf8').replace(/"static\/([\w.\/-]+\.(?:css|js))"/g, `"static/$1?v=${BUILD}"`); // relative, so the page also works behind mindvalley.com/wrapped/me/
 
 // Braze signs the link with its hmac_sha256 Liquid filter. Accept hex or base64/base64url output.
 export function validSignature(u, s, secret = SECRET) {
@@ -87,7 +87,7 @@ const message = (res, status, title, body, refresh, extra = {}) => page(res, sta
 // Customers without a real year to celebrate: no Wrapped, a kind nudge instead.
 function waiting(res, w, extra) {
   const name = w.firstName ? `${w.firstName}, your` : 'Your';
-  return message(res, 200, `${name} Wrapped is waiting`, `There isn't enough practice on your account yet to tell your ${YEAR} story. Start today in the Mindvalley app. Your ${YEAR + 1} Wrapped starts now.`, null, { cta: { label: 'Open the Mindvalley app', href: '/app' }, ...extra });
+  return message(res, 200, `${name} Wrapped is waiting`, `There isn't enough practice on your account yet to tell your ${YEAR} story. Start today in the Mindvalley app. Your ${YEAR + 1} Wrapped starts now.`, null, { cta: { label: 'Open the Mindvalley app', href: 'app' }, ...extra });
 }
 
 async function handleWrapped(res, url) {
