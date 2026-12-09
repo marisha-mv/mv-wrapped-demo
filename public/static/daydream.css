@@ -357,3 +357,6 @@ body #mvw-sheet .go:focus-visible,body #mvw-sheet .x:focus-visible{outline:2px s
 .jlist li,.jchart .jcol{--mk-fill:var(--glass-strong);--mk-edge:var(--glass-edge);--mk-fade:1}
 .jk-finish,.mk-finish{--mk-fill:var(--dd-butter);--mk-edge:transparent;--mk-fade:1}
 .jlist li.jk-finish b{color:var(--dd-ink)}
+/* Instagram hint under the cards: the point of sharing is the @mindvalley tag and the link sticker. */
+#wr-sheet .wr-ig{max-width:34ch;font-size:13px;line-height:1.4;text-align:center;color:rgba(251,247,240,.85)}
+#wr-sheet .wr-ig b{color:var(--dd-butter);font-weight:500}

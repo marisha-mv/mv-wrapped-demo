@@ -116,7 +116,7 @@ async function card(format='story'){
   else if(W.share.brule&&format==='story'){x.globalAlpha=.8;x.font='500 26px "DM Sans", sans-serif';x.fillText('Brule I broke',540,1530);x.letterSpacing='0px';x.globalAlpha=1;
     const q=`«${W.share.brule}»`;fit(q,'400','"DM Sans", sans-serif',40,22,860);_mixText(x,q,540,1592,x.font);const w=x.measureText(q).width;x.fillStyle='#FBF7F0';x.fillRect(540-w/2,1578,w,3)}
   x.fillStyle='#FBF7F0';x.font=`400 ${40*fk}px "DM Sans", sans-serif`;x.fillText('How many laws do you live?',540,H-Y(184));
-  x.globalAlpha=.85;x.font=`400 ${30*fk}px "DM Sans", sans-serif`;x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,H-Y(124));x.globalAlpha=1;
+  x.globalAlpha=.85;x.font=`400 ${30*fk}px "DM Sans", sans-serif`;x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,'')+'  ·  @mindvalley',540,H-Y(124));x.globalAlpha=1;
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 
@@ -145,7 +145,7 @@ async function mottoCard(){
   if(W.motto2027)para(W.motto2027,end2+90);
   x.font='italic 400 50px "DM Serif Display", Georgia, serif';x.globalAlpha=.9;x.fillText(W.share.archetype,540,1600);x.globalAlpha=1;
   _mixText(x,`What's your ${W.year} word?`,540,1736,'400 40px "DM Sans", sans-serif');
-  x.globalAlpha=.85;x.font='400 30px "DM Sans", sans-serif';x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,''),540,1796);x.globalAlpha=1;
+  x.globalAlpha=.85;x.font='400 30px "DM Sans", sans-serif';x.fillText(W.friendUrl.replace(/^https?:\/\/(www\.)?/,'')+'  ·  @mindvalley',540,1796);x.globalAlpha=1;
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
 async function shareMotto(){
@@ -211,7 +211,7 @@ async function openWrappedSheet(opener){
     {make:()=>card('story'),name:`mindvalley-wrapped-${W.year}-story.png`,label:`${W.share.archetype} · Story`,ar:'9/16'},
     {make:()=>card('feed'),name:`mindvalley-wrapped-${W.year}-post.png`,label:`${W.share.archetype} · Post`,ar:'4/5'},
     ...(W.word2027||W.motto?[{make:()=>mottoCard(),name:`mindvalley-wrapped-${W.year}-word.png`,label:W.word2027?`My ${W.year+1} word`:`My ${W.year} word`,ar:'9/16'}]:[])];
-  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live?${link?' '+link:''}`:`I'm ${W.share.archetype}. My ${W.year} with Mindvalley.${link?' '+link:''}`;
+  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live? @mindvalley${link?' '+link:''}`:`I'm ${W.share.archetype}. My ${W.year} with @mindvalley.${link?' '+link:''}`;
   const ic={share:'<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>',
     dl:'<path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     x:'<path d="M6 6l12 12M18 6 6 18"/>',l:'<path d="M15 6l-6 6 6 6"/>',r:'<path d="M9 6l6 6-6 6"/>'};
@@ -226,7 +226,7 @@ async function openWrappedSheet(opener){
       <ul class="wr-car" tabindex="0" aria-label="Cards to share" aria-roledescription="carousel">${items.map((it,i)=>`<li class="wr-card" style="--ar:${it.ar}" aria-label="${__esc(it.label)}, card ${i+1} of ${items.length}"><img alt="${__esc(it.label)}"><span class="wr-load">Making your card…</span></li>`).join('')}</ul>
       <button class="wr-nav next" type="button" aria-label="Next card">${svg(ic.r)}</button>
     </div>
-    <div class="wr-meta"><span class="wr-cap" aria-live="polite"></span><span class="wr-dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</span></div>
+    <div class="wr-meta"><span class="wr-cap" aria-live="polite"></span><span class="wr-ig">Posting to your Story? Tag <b>@mindvalley</b> and add a link sticker. We copy your link when you tap Share.</span><span class="wr-dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</span></div>
     <div class="wr-acts">
       <button type="button" class="wr-act" data-a="share"><span class="wr-ic">${svg(ic.share)}</span>Share…</button>
       <button type="button" class="wr-act" data-a="dl"><span class="wr-ic">${svg(ic.dl)}</span>Download</button>
@@ -265,8 +265,8 @@ async function openWrappedSheet(opener){
   const copyLink=async()=>{try{await navigator.clipboard.writeText(link);say('Link copied: '+linkLabel)}catch(e){say('Couldn’t copy here. The link is '+linkLabel)}};
   el.querySelectorAll('.wr-act').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
     try{(window.dataLayer=window.dataLayer||[]).push({event:'wrapped_share_click',format:items[sel].name,action:a})}catch(e){}
-    if(a==='share'){let f;try{f=await fileFor(sel)}catch(e){say('Your card isn’t ready yet. Try again in a moment.');return}
-      if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:caption});say('Done.')}catch(e){if(e&&e.name==='AbortError')say('Share cancelled.');else say('Sharing isn’t available here. Download your card instead'+(link?' or copy the link.':'.'))}}
+    if(a==='share'){let copied=false;if(link&&navigator.clipboard)navigator.clipboard.writeText(link).then(()=>{copied=true}).catch(()=>{});let f;try{f=await fileFor(sel)}catch(e){say('Your card isn’t ready yet. Try again in a moment.');return}
+      if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:caption});say(copied?'Done. Your link is copied: paste it into a link sticker and tag @mindvalley.':'Done. Remember to tag @mindvalley.')}catch(e){if(e&&e.name==='AbortError')say('Share cancelled.');else say('Sharing isn’t available here. Download your card instead'+(link?' or copy the link.':'.'))}}
       else say('Sharing isn’t available here. Download your card instead'+(link?' or copy the link.':'.'))}
     else if(a==='dl'){try{await download();say('Downloading your card. If nothing appears, press and hold the card to save it.')}catch(e){say('Couldn’t download here. Press and hold the card to save it.')}}
     else if(a==='link')copyLink()});
