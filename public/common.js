@@ -71,6 +71,10 @@ async function _fonts(){await document.fonts.ready;try{await Promise.all(['400 4
 // The share image. 'story' = 1080x1920 for Stories, 'feed' = 1080x1350 for feed posts.
 // Same content as the live card (their archetype character or their own photo, archetype, what they worked on, the laws badge, rank or brule,
 // the friend link), drawn as one aura card in their archetype colours. Nothing private: no money, email or ids.
+// The Mindvalley wordmark on every shared card (Nicole's QA note): white, top left, opposite the sparkle.
+let _wmImg=null;
+function _wordmarkImg(){return _wmImg||(_wmImg=fetch('static/brand/mindvalley-wordmark-white.png').then(r=>{if(!r.ok)throw new Error('wordmark '+r.status);return r.blob()}).then(b=>createImageBitmap(b)).catch(e=>{_wmImg=null;throw e}))}
+async function _wordmark(x,X,Y,w){try{const im=await _wordmarkImg();x.save();x.globalAlpha=.95;x.drawImage(im,X,Y,w,w*im.height/im.width);x.restore()}catch(e){}}
 async function card(format='story'){
   await _fonts();
   const Wd=1080,H=format==='feed'?1350:1920,k=H/1920,fk=format==='feed'?.82:1,Y=v=>Math.round(v*k);
@@ -78,6 +82,7 @@ async function card(format='story'){
   const fit=(txt,weight,family,max,min,width)=>{let f=max;do{x.font=`${weight} ${f}px ${family}`;f-=4}while(x.measureText(txt).width>width&&f>min)};
   _auraCard(x,Wd,H,myAura());
   _sparkle(x,Wd-170,Y(190),110*fk);
+  await _wordmark(x,90,Y(150),Math.round(300*fk));
   const av=Math.round(520*(format==='feed'?.62:1)),cy=Y(500);
   if(W.selfie){ // their own face in a thin white ring, the orb as a sticker
     const ph=new Image();ph.src=W.selfie;await ph.decode();const R=av*.42;
@@ -133,6 +138,7 @@ async function mottoCard(){
   const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d'),A=AURA[myAura()];
   _ddCard(x,1080,1920,'blue');
   _sparkle(x,880,260,100);
+  await _wordmark(x,90,150,300);
   x.textAlign='center';x.fillStyle='#FBF7F0';
   const block=(label,text,y,maxF)=>{x.globalAlpha=.85;_mixText(x,label,540,y,'500 32px "DM Sans", sans-serif');x.letterSpacing='0px';x.globalAlpha=1;
     const words=text.split(' ');let f=maxF,lines=[];for(;f>=56;f-=6){x.font=`400 ${f}px "DM Sans", sans-serif`;x.letterSpacing=`${-f*.05}px`;lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>940&&cur){lines.push(cur);cur=w}else cur=t}lines.push(cur);if(lines.length<=2&&lines.every(l=>x.measureText(l).width<=960))break}
@@ -206,12 +212,12 @@ async function openShareSheet(kind='story'){
 let _wrSel=0; // the card last in view, kept between openings
 async function openWrappedSheet(opener){
   if(document.getElementById('wr-sheet'))return;
-  const phone=document.getElementById('phone'),link=(W.shareUrl?W.shareUrl+(W.shareUrl.includes('?')?'&':'?')+'utm_content=sheet':W.friendUrl||''),linkLabel=link.replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'');
+  const phone=document.getElementById('phone'),link=(W.friendUrl?W.friendUrl+'?utm_source=wrapped':''),linkLabel=link.replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'');
   const items=[
     {make:()=>card('story'),name:`mindvalley-wrapped-${W.year}-story.png`,label:`${W.share.archetype} · Story`,ar:'9/16'},
     {make:()=>card('feed'),name:`mindvalley-wrapped-${W.year}-post.png`,label:`${W.share.archetype} · Post`,ar:'4/5'},
     ...(W.word2027||W.motto?[{make:()=>mottoCard(),name:`mindvalley-wrapped-${W.year}-word.png`,label:W.word2027?`My ${W.year+1} word`:`My ${W.year} word`,ar:'9/16'}]:[])];
-  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live? @mindvalley${link?' '+link:''}`:`I'm ${W.share.archetype}. My ${W.year} with @mindvalley.${link?' '+link:''}`;
+  const caption=W.share.lived?`I'm ${W.share.archetype} and I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live? Find out yours: ${link} @mindvalley`:`I'm ${W.share.archetype}. My ${W.year} with @mindvalley. Find out yours: ${link}`;
   const ic={share:'<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>',
     dl:'<path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     x:'<path d="M6 6l12 12M18 6 6 18"/>',l:'<path d="M15 6l-6 6 6 6"/>',r:'<path d="M9 6l6 6-6 6"/>'};

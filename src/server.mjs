@@ -131,7 +131,8 @@ export const server = http.createServer(async (req, res) => {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('This preview needs its private link.');
   }
   // Sends phones to the right store (the app opens instead if it's installed and the store link is a universal link).
-  if (url.pathname === '/app') { const ua = req.headers['user-agent'] || ''; const to = /android/i.test(ua) ? 'https://play.google.com/store/apps/details?id=com.mindvalley.mva' : /iphone|ipad|ipod/i.test(ua) ? 'https://apps.apple.com/app/id1108786610' : 'https://www.mindvalley.com/'; res.writeHead(302, { Location: to }); return res.end(); }
+  // App links: Mindvalley's deferred deep link (opens the app if installed, else the store, else home.mindvalley.com on desktop), tagged c=Wrapped.
+  if (url.pathname === '/app') { res.writeHead(302, { Location: 'https://mindvalley.onelink.me/s41R?af_web_dp=https%3A%2F%2Fhome.mindvalley.com%2F&af_xp=email&pid=Email&c=Wrapped&af_dp=com.mindvalley.mvacademy%3A%2F%2Ftoday' }); return res.end(); }
   if (url.pathname === '/healthz') { res.writeHead(200); return res.end('ok'); }
   if (url.pathname === '/w') return handleWrapped(res, url);
   if (url.pathname === '/demo') {
