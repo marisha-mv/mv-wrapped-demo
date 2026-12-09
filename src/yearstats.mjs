@@ -79,7 +79,9 @@ export function loadWarehouse({ stats = process.env.YEAR_STATS_CSV, quests = pro
   const map = loadYearStats(stats);
   // First names (user_id, first_name) so the story can open with their name. Only for members already in the stats.
   if (names && existsSync(names)) { const [, ...rows] = parseCSV(readFileSync(names, 'utf8'));
-    for (const [id, first] of rows) { const v = map.get(id); const n = String(first || '').trim(); if (v && n && n.length <= 30) v.firstName = n.charAt(0).toUpperCase() + n.slice(1); } }
+    // Many values are full names ("Brian Fitzgerald"): greet by the first word only. Skip anything that isn't a plausible name.
+    for (const [id, first] of rows) { const v = map.get(id); const n = String(first || '').trim().split(/\s+/)[0] || '';
+      if (v && n && n.length <= 20 && /^\p{L}[\p{L}'’.-]*$/u.test(n)) v.firstName = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); } }
   // Month by month (Metabase 38814 + 38815): user_id, month, days
   for (const path of [monthsH1, monthsH2]) {
     if (!path || !existsSync(path)) continue;
@@ -92,8 +94,8 @@ export function loadWarehouse({ stats = process.env.YEAR_STATS_CSV, quests = pro
   // When each quest started and finished (Metabase 38816): user_id, quest, event, month, n
   if (milestones && existsSync(milestones)) {
     const [, ...rows] = parseCSV(readFileSync(milestones, 'utf8'));
-    for (const [id, quest, ev, month] of rows) {
-      const i = monthIdx(month); if (!id || !quest || i == null) continue;
+    for (const [id, rawQuest, ev, month] of rows) {
+      const quest = String(rawQuest || '').trim(); const i = monthIdx(month); if (!id || !quest || i == null) continue;
       const v = map.get(id) || {}; v.questTimeline = v.questTimeline || {}; const t = v.questTimeline[quest] || (v.questTimeline[quest] = {});
       if (/page_completed/.test(ev)) t.start = t.start == null ? i : Math.min(t.start, i);
       if (/quest_completed/.test(ev)) t.finish = t.finish == null ? i : Math.min(t.finish, i);
@@ -123,7 +125,7 @@ export function loadWarehouse({ stats = process.env.YEAR_STATS_CSV, quests = pro
   let meditations = 0;
   for (const v of map.values()) {
     meditations += v.meditationsCompleted || 0;
-    if (v.topQuests?.length) { const k = pickArchetype({ pathways: [], quests: v.topQuests, started: [] }).key; archetypes[k] = (archetypes[k] || 0) + 1; }
+    { const k = pickArchetype({ pathways: [], quests: v.topQuests || [], started: [], teacher: v.topTeacherCount >= 3 ? v.topTeacher : null }).key; archetypes[k] = (archetypes[k] || 0) + 1; }
   }
   // How many members worked on each outcome (memory, AI, public speaking...), as a share of all members.
   let skillShare = {};
@@ -149,3 +151,34 @@ function topPct(sorted, value) {
   return Math.max(1, Math.ceil(((sorted.length - lo) / sorted.length) * 100));
 }
 export { topPct };
+
+// Free users (no paid order): masterclasses attended and summits signed up for, one row per user + event.
+// Columns: user_id, event_kind (masterclass_attended | summit_registered), event_name, first_date, n
+// We only know sign-ups for summits (not attendance), so the story says "you joined", never "you were in the room".
+const SUMMIT_NAMES = { manifesting: 'Manifesting Summit', socialmedia: 'Social Media Summit', ai: 'AI Summit', speak: 'Speaking Summit',
+  expert: 'Expert to Authority Summit', aifounders: 'AI for Founders Summit' };
+function cleanMasterclass(t) {
+  let title = String(t || '').trim(), teacher = null;
+  const by = / by ([A-Z][\w'’.-]+(?: [A-Z][\w'’.-]+){0,3})$/.exec(title);
+  if (by) { teacher = canon(by[1]); title = title.slice(0, by.index).trim(); }
+  title = title.replace(/\s*\((?:VSW|Pathway|Encore|Replay|[A-Z]{2,4})\)\s*$/i, '').trim();
+  return { program: title, teacher };
+}
+export function loadFree(path = process.env.FREE_USERS_CSV, { names = null } = {}) {
+  const map = new Map();
+  if (!path || !existsSync(path)) return map;
+  const [, ...rows] = parseCSV(readFileSync(path, 'utf8'));
+  for (const [id, kind, name, date] of rows) {
+    if (!id || !name) continue;
+    const v = map.get(id) || { free: true, masterclasses: [], summits: [], months: Array(12).fill(0) };
+    const m = monthIdx(date);
+    if (/masterclass/.test(kind)) { const c = cleanMasterclass(name); if (c.program && !v.masterclasses.some((x) => x.program === c.program)) v.masterclasses.push({ ...c, month: m }); }
+    else if (/summit/.test(kind)) { const n = SUMMIT_NAMES[String(name).trim().toLowerCase()] || String(name).trim(); if (!v.summits.some((x) => x.name === n)) v.summits.push({ name: n, month: m, registered: true }); }
+    if (m != null) v.months[m] += 1;
+    map.set(id, v);
+  }
+  if (names && existsSync(names)) { const [, ...nr] = parseCSV(readFileSync(names, 'utf8'));
+    for (const [id, first] of nr) { const v = map.get(id); const n = String(first || '').trim().split(/\s+/)[0] || '';
+      if (v && n && n.length <= 20 && /^\p{L}[\p{L}'’.-]*$/u.test(n)) v.firstName = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); } }
+  return map;
+}

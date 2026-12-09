@@ -3,7 +3,7 @@
 // Output: data/sql/000-schema.sql, data/sql/members-NNN.sql (~4 MB each), data/summary.json (for QA)
 // Member data never goes in git: data/ is ignored.
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { loadWarehouse } from '../src/yearstats.mjs';
+import { loadWarehouse, loadFree } from '../src/yearstats.mjs';
 
 const d = (f) => new URL(`../data/${f}`, import.meta.url).pathname;
 const map = loadWarehouse({ stats: d('stats.csv'), quests: d('quests.csv'), teachers: d('teachers.csv'),
@@ -26,8 +26,16 @@ for (const [id, v] of map) {
   eligible++; n++;
   if (chunk.length >= 5000) flush();
 }
+// Free users (no paid order) who aren't already in the member stats: masterclasses attended + summits joined.
+// Only people with 2+ events get a record; everyone else lands on the friendly "waiting" page.
+let free = 0;
+for (const [id, v] of loadFree(d('free_users.csv'), { names: d('names.csv') })) {
+  if (map.has(id) || v.masterclasses.length + v.summits.length < 2) continue;
+  chunk.push(`(${q(id)}, ${q(JSON.stringify(v))}::jsonb)`); free++;
+  if (chunk.length >= 5000) flush();
+}
 flush();
 writeFileSync(d(`sql/members-${String(file++).padStart(3, '0')}.sql`),
   `INSERT INTO wrapped_members (id, data) VALUES (${q('__community__')}, ${q(JSON.stringify(community || {}))}::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data;\n`);
-writeFileSync(d('summary.json'), JSON.stringify({ members_in_exports: map.size, eligible, sql_files: file - 1 }, null, 1));
-console.log({ members_in_exports: map.size, eligible, sql_files: file - 1 });
+writeFileSync(d('summary.json'), JSON.stringify({ members_in_exports: map.size, eligible, free, sql_files: file - 1 }, null, 1));
+console.log({ members_in_exports: map.size, eligible, free, sql_files: file - 1 });

@@ -169,6 +169,16 @@ export function facts(ctx, stats, year) {
   };
 }
 
+// Most members mainly meditate, so programs alone send almost everyone to the default. Their favourite teacher
+// (3+ plays) is the second signal: what they choose to listen to says who they are becoming.
+const TEACHER_ARCH = {
+  'jeffrey allen': 'mystic', 'regan hillyer': 'mystic', 'sonia choquette': 'mystic', 'christof melchizedek': 'mystic', 'burt goldman': 'mystic',
+  'gabriel loynaz': 'mystic', 'the monroe institute': 'mystic', 'sarah prout': 'mystic', 'dina proctor': 'mystic', 'laura silva': 'mystic',
+  'marisa peer': 'connection', 'agapi stassinopoulos': 'connection', 'mahatria': 'connection', 'katia kulyk': 'connection', 'summer mcstravick': 'connection',
+  'niraj naik': 'body', 'house of wellbeing': 'body', 'nathan williams': 'body', 'eric edmeades': 'body', 'ben greenfield': 'body',
+  'bob proctor': 'builder', 'vasavi kumar': 'authority', 'lisa nichols': 'authority',
+  'paul mckenna': 'mind', 'vishen': 'mind', 'vishen lakhiani': 'mind', 'emily fletcher': 'mind', 'jim kwik': 'mind', 'dr. steve g. jones': 'mind', 'hypnosis live': 'mind', 'bradley morris': 'mind',
+};
 export function pickArchetype(f) {
   const signals = [...f.pathways, ...f.quests, ...f.started];
   const score = Object.fromEntries(KEYWORDS.map(([k]) => [k, 0]));
@@ -176,6 +186,8 @@ export function pickArchetype(f) {
     const weight = i < f.pathways.length ? 3 : i < f.pathways.length + f.quests.length ? 2 : 1;
     for (const [k, re] of KEYWORDS) if (re.test(s)) { score[k] += weight; break; }
   });
+  const ta = f.teacher && TEACHER_ARCH[String(f.teacher).trim().toLowerCase()];
+  if (ta) score[ta] += 2.5;
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   const key = best && best[1] > 0 ? best[0] : 'mind';
   return { key, ...ARCHETYPES[key] };
@@ -243,10 +255,11 @@ const NEXT_STEP = {
 export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes = null } = {}) {
   const first = ctx?.firstName || null;
   const mcs = s.masterclasses || [], sums = s.summits || [];
-  const summitDays = sums.reduce((a, x) => a + (x.days || 1), 0);
+  // Summits: the warehouse only has sign-ups, so a summit counts once ("you joined"), never as days in the room.
+  const summitDays = sums.reduce((a, x) => a + (x.registered ? 0 : (x.days || 1)), 0), joined = sums.filter((x) => x.registered).length;
   const med = s.freeMeditations || 0;
-  const shows = mcs.length + summitDays + med;
-  if (shows < 3 || (!mcs.length && !summitDays)) return { ok: false, reason: 'not_enough_activity', firstName: first };
+  const shows = mcs.length + summitDays + joined + med;
+  if (shows < 2 || (!mcs.length && !sums.length)) return { ok: false, reason: 'not_enough_activity', firstName: first };
   const programs = [...new Set(mcs.map((m) => m.program).filter(Boolean))];
   const skills = [...new Set(programs.map((p) => outcomeOf(p, outcomes)?.skill).filter(Boolean))];
   const tCount = {}; for (const m of mcs) if (m.teacher) tCount[m.teacher] = (tCount[m.teacher] || 0) + 1;
@@ -256,7 +269,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   const POSS = /^(memory|intuition|focus|confidence|mindset|purpose|sleep|charisma|self-worth|self-belief|happiness|money mindset|gut health|presence|drive|leadership|personal brand|life vision|body language|stage presence)$/;
   const curious = (p) => { const o = outcomeOf(p, outcomes); return o ? `You got curious about ${POSS.test(o.skill) ? 'your ' : ''}${o.skill}` : `You joined the ${p} masterclass`; };
 
-  const f = { first, pathways: [], quests: programs.slice(0, 3), started: [], questLessons: Object.fromEntries(programs.map((p) => [p, mcs.filter((m) => m.program === p).length])) };
+  const f = { first, pathways: [], quests: programs.slice(0, 3), started: [], teacher: null, questLessons: Object.fromEntries(programs.map((p) => [p, mcs.filter((m) => m.program === p).length])) };
   const br = [];
   const seenB = new Set();
   for (const p of programs) { const hit = PROGRAM_BRULES.find(([re]) => re.test(p)); const o = outcomeOf(p, outcomes);
@@ -270,7 +283,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     3: med >= 20 && 'You gave your mind quiet time',
     4: mcs.length >= 5 && `${fmt(mcs.length)} masterclasses. New ways of seeing.`,
     5: shows >= 25 && 'You made learning a habit',
-    6: summitDays >= 1 && 'You showed up to a summit',
+    6: (summitDays >= 1 && 'You showed up to a summit') || (joined >= 1 && 'You signed up for a summit'),
     7: med >= 30 && 'Discipline, with joy',
     8: programs.some((p) => /lifebook/i.test(p)) && 'You started designing your life',
     9: activeMonths >= 9 && shows >= 30 && 'You kept coming back, month after month',
@@ -278,6 +291,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   };
   const laws = LAWS.map((l) => ({ ...l, lived: Boolean(proof[l.n]), proof: proof[l.n] || null }));
   const lived = laws.filter((l) => l.lived);
+  f.teacher = teachers[0] || null;
   const arch = pickArchetype(f);
   const S = [];
 
@@ -288,7 +302,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   if (months && activeMonths >= 3) {
     const ms = [];
     for (const m of mcs) if (m.month != null) ms.push({ m: m.month, month: MONTHS[m.month], text: curious(m.program), kind: 'start', prog: m.program, w: 5 });
-    for (const x of sums) if (x.month != null) ms.push({ m: x.month, month: MONTHS[x.month], text: `${plural(x.days || 1, 'day')} at ${x.name}`, kind: 'finish', prog: null, w: 8 });
+    for (const x of sums) if (x.month != null) ms.push({ m: x.month, month: MONTHS[x.month], text: x.registered ? `You joined the ${x.name}` : `${plural(x.days || 1, 'day')} at ${x.name}`, kind: 'finish', prog: null, w: 8 });
     const byMonth = new Map(); for (const x of ms.sort((a, b) => b.w - a.w)) if (!byMonth.has(x.m) && byMonth.size < 4) byMonth.set(x.m, x);
     const milestones = [...byMonth.values()].sort((a, b) => a.m - b.m);
     if (milestones.length >= 2) {
@@ -297,13 +311,15 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     }
   }
 
-  S.push({ ch: 'Chapter 1 · Showing up', k: `Times you showed up in ${year}`, big: fmt(shows), count: shows, cls: 'huge',
-    sub: [mcs.length && plural(mcs.length, 'masterclass', 'masterclasses'), summitDays && plural(summitDays, 'summit day'), med && plural(med, 'meditation')].filter(Boolean).join(' · ') + '. Nobody made you. You chose it.' });
+  S.push({ ch: 'Chapter 1 · Showing up', k: `Times you said yes to your growth in ${year}`, big: fmt(shows), count: shows, cls: 'huge',
+    sub: [mcs.length && plural(mcs.length, 'masterclass', 'masterclasses'), summitDays && plural(summitDays, 'summit day'), joined && plural(joined, 'summit') , med && plural(med, 'meditation')].filter(Boolean).join(' · ') + '. Nobody made you. You chose it.' });
   if (programs.length) S.push({ ch: 'Chapter 2 · Your curiosity', k: 'What you got curious about', big: skills.length ? `You got curious about ${list(skills.slice(0, 3).map((x) => `_${x}_`))}.` : `${plural(programs.length, 'masterclass', 'masterclasses')}. _Real_ curiosity.`, cls: 'name',
     tiles: programs.slice(0, 4), tileLabels: programs.slice(0, 4).map((p) => capFirst(outcomeOf(p, outcomes)?.skill || p)), sub: 'Curiosity is where every transformation starts.' });
   if (teachers[0]) S.push({ ch: 'Chapter 2 · Your curiosity', k: 'The teacher you kept coming back to', big: teachers[0], cls: 'name', portrait: teachers[0], ring: `${teachers[0].toUpperCase()} · ${year}`,
     tribe: s.community?.teacherListeners?.[teachers[0]] ? `You and ${fmt(s.community.teacherListeners[teachers[0]] - 1)} others learned with ${teachers[0].split(' ')[0]} this year.` : null,
     sub: teachers.length > 1 ? `Plus ${list(teachers.slice(1, 3))}.` : '' });
+  if (joined) S.push({ ch: 'Chapter 2 · Your curiosity', k: joined === 1 ? 'The summit you joined' : 'The summits you joined', big: `You joined the _${sums.filter((x) => x.registered)[0].name}._`, cls: 'name',
+    sub: joined > 1 ? `Plus ${list(sums.filter((x) => x.registered).slice(1, 3).map((x) => `the ${x.name}`))}. Big rooms, new ideas.` : 'Big rooms, new ideas, and you said yes.' });
   if (summitDays) S.push({ ch: 'Chapter 2 · Your curiosity', k: 'In the room', big: plural(summitDays, 'day'), count: summitDays, suffix: summitDays === 1 ? ' day' : ' days', cls: 'huge',
     sub: `at ${list(sums.map((x) => x.name).slice(0, 2))}. Whole days you gave to your growth.` });
   const A = null; // areas slide off (see above)
@@ -335,8 +351,8 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     lawsLived: lived.length, brules: brules3, teacher: teachers[0] || null, slides: S, palette: arch.key, motto, mottoDef: mDef,
     share: { lived: lived.length >= 3 ? lived.length : null, archetype: arch.name, traits: arch.traits, brule: brules3[0]?.belief || null, motto, skills: skills.slice(0, 3),
       chipsLabel: 'THIS YEAR I GOT CURIOUS ABOUT',
-      badge: lived.length >= 3 ? null : { big: fmt(shows), lines: ['times I', 'showed up for', 'my growth'] },
-      status: lived.length >= 3 ? `Showed up ${fmt(shows)} times in ${year}` : null },
+      badge: lived.length >= 3 ? null : { big: fmt(shows), lines: ['times I', 'said yes to', 'my growth'] },
+      status: lived.length >= 3 ? `Said yes to my growth ${fmt(shows)} times in ${year}` : null },
   };
 }
 
