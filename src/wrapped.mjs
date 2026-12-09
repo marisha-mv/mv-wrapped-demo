@@ -19,6 +19,10 @@ const ARCHETYPES = {
                 traits: ['Bold', 'Clear', 'Magnetic'], power: 'Turning what you know into a voice people follow.' },
 };
 
+// Topics people may not want on a public card or a headline (love life, heartbreak, anxiety...). Still counted, never named.
+const PRIVATE_SKILLS = /^(intimacy|love|relationships|healing after a breakup|healing heartbreak|anxiety|burnout|self-love)$/i;
+const publicSkill = (x) => x && !PRIVATE_SKILLS.test(x);
+const cardBrule = (list) => (list.find((b) => !/how I love/.test(b.belief)) || {}).belief || null; // the card is public: never the love-life one
 const KEYWORDS = [
   ['builder', /entrepreneur|business|wealth|money|leader|abundance|exponential|\bai\b|artificial/i],
   ['mystic', /mystic|energy|intuition|spirit|soul|heal|chakra|psychic|silva|manifest/i],
@@ -261,7 +265,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   const shows = mcs.length + summitDays + joined + med;
   if (shows < 2 || (!mcs.length && !sums.length)) return { ok: false, reason: 'not_enough_activity', firstName: first };
   const programs = [...new Set(mcs.map((m) => m.program).filter(Boolean))];
-  const skills = [...new Set(programs.map((p) => outcomeOf(p, outcomes)?.skill).filter(Boolean))];
+  const skills = [...new Set(programs.map((p) => outcomeOf(p, outcomes)?.skill).filter(publicSkill))];
   const tCount = {}; for (const m of mcs) if (m.teacher) tCount[m.teacher] = (tCount[m.teacher] || 0) + 1;
   const teachers = Object.entries(tCount).sort((a, b) => b[1] - a[1]).map(([t]) => t);
   const months = s.months || null, activeMonths = months ? months.filter((d) => d > 0).length : 0;
@@ -349,7 +353,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     archetype: { key: arch.key, name: arch.name, a1: arch.a1, a2: arch.a2, body: arch.body, traits: arch.traits },
     props: { crown: false, flame: shows >= 12, lotus: med >= 30, spark: programs.length >= 2 },
     lawsLived: lived.length, brules: brules3, teacher: teachers[0] || null, slides: S, palette: arch.key, motto, mottoDef: mDef,
-    share: { lived: lived.length >= 3 ? lived.length : null, archetype: arch.name, traits: arch.traits, brule: brules3[0]?.belief || null, motto, skills: skills.slice(0, 3),
+    share: { lived: lived.length >= 3 ? lived.length : null, archetype: arch.name, traits: arch.traits, brule: cardBrule(brules3), motto, skills: skills.slice(0, 3),
       chipsLabel: 'THIS YEAR I GOT CURIOUS ABOUT',
       badge: lived.length >= 3 ? null : { big: fmt(shows), lines: ['times I', 'said yes to', 'my growth'] },
       status: lived.length >= 3 ? `Said yes to my growth ${fmt(shows)} times in ${year}` : null },
@@ -386,7 +390,7 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
 
   // Their rarest move: the outcome the fewest members worked on.
   const share = f.community?.skillShare || {};
-  const rare = f.quests.map((q) => ({ q, o: outcomeOf(q, outcomes) })).filter((x) => x.o && share[x.o.skill] != null && share[x.o.skill] <= 25)
+  const rare = f.quests.map((q) => ({ q, o: outcomeOf(q, outcomes) })).filter((x) => x.o && publicSkill(x.o.skill) && share[x.o.skill] != null && share[x.o.skill] <= 25)
     .sort((a, b) => share[a.o.skill] - share[b.o.skill])[0];
   if (rare) S.push({ ch: 'Your year', k: 'Your rarest move', big: `Only _${share[rare.o.skill]}%_ of active Mindvalley members`, cls: 'name', cover: rare.q,
     sub: `${capFirst(third(rare.o.past))} this year. You did.` });
@@ -412,7 +416,7 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
     ring: f.teacherTopPct && f.teacherTopPct <= 20 ? `TOP ${f.teacherTopPct}% OF ${f.teacher.toUpperCase()}'S LISTENERS` : `${f.teacher.toUpperCase()} · ${year}`,
     tribe: f.community?.teacherListeners?.[f.teacher] ? `You and ${fmt(f.community.teacherListeners[f.teacher] - 1)} others learned with ${f.teacher.split(' ')[0]} this year.` : null,
     portrait: f.teacher, tiles: f.topMeditations, sub: f.topMeditations.length ? 'Your most played:' : '' });
-  const skills = [...new Set(f.quests.map((q) => outcomeOf(q, outcomes)?.skill).filter(Boolean))];
+  const skills = [...new Set(f.quests.map((q) => outcomeOf(q, outcomes)?.skill).filter(publicSkill))];
   const list = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
   if (f.quests.length) S.push({ ch: 'Chapter 2 · Your guides', k: 'What you worked on', big: skills.length ? `You worked on ${list(skills.slice(0, 3).map((x) => `_${x}_`))}.` : `${f.quests.length} quests. _Real_ change.`, cls: 'name',
     tiles: f.quests, tileLabels: f.quests.map((q) => capFirst(outcomeOf(q, outcomes)?.skill || q)), done: f.questTimeline ? f.quests.map((q) => f.questTimeline[q]?.finish != null) : null, sub: f.lessons ? `${fmt(f.lessons)} lessons this year.` : '' });
@@ -452,7 +456,7 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
     props: { crown: f.programs >= 3, flame: (f.streak || 0) >= 14 || f.days >= (f.yearly ? 120 : 30), lotus: f.meditations >= 50, spark: f.started.length >= 2 },
     lawsLived: lived.length, brules: br, teacher: f.teacher, slides: S, palette: arch.key,
     motto, mottoDef: mDef,
-    share: { lived: showLaws ? lived.length : null, badge: showLaws ? null : { big: fmt(f.days), lines: ['days I', 'showed up for', 'my growth'] }, archetype: arch.name, traits: arch.traits, brule: br[0]?.belief || null, motto, skills: skills.slice(0, 3),
+    share: { lived: showLaws ? lived.length : null, badge: showLaws ? null : { big: fmt(f.days), lines: ['days I', 'showed up for', 'my growth'] }, archetype: arch.name, traits: arch.traits, brule: cardBrule(br), motto, skills: skills.slice(0, 3),
       status: showLaws && f.days ? `${fmt(f.days)} days I showed up in ${year}` : null },
   };
 }
