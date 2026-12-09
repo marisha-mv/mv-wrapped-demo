@@ -198,3 +198,77 @@ async function openShareSheet(kind='story'){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
   };
 }
+
+// ---------- Finale share sheet ----------
+// A bottom sheet with a swipeable carousel of the member's real cards (made by card() and mottoCard()), and three
+// actions for the card in view: Share… (the phone's share sheet when it can take a file), Download, and Copy link.
+// The link is the public Wrapped page from the member data (W.shareUrl / W.friendUrl), never this page's own address.
+let _wrSel=0; // the card last in view, kept between openings
+async function openWrappedSheet(opener){
+  if(document.getElementById('wr-sheet'))return;
+  const phone=document.getElementById('phone'),link=(W.shareUrl?W.shareUrl+(W.shareUrl.includes('?')?'&':'?')+'utm_content=sheet':W.friendUrl||''),linkLabel=link.replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'');
+  const items=[
+    {make:()=>card('story'),name:`mindvalley-wrapped-${W.year}-story.png`,label:`${W.share.archetype} · Story`,ar:'9/16'},
+    {make:()=>card('feed'),name:`mindvalley-wrapped-${W.year}-post.png`,label:`${W.share.archetype} · Post`,ar:'4/5'},
+    ...(W.word2027||W.motto?[{make:()=>mottoCard(),name:`mindvalley-wrapped-${W.year}-word.png`,label:W.word2027?`My ${W.year+1} word`:`My ${W.year} word`,ar:'9/16'}]:[])];
+  const caption=W.share.lived?`I'm ${W.share.archetype}. I live ${W.share.lived} of the 10 Laws of the Extraordinary Mind. How many do you live?${link?' '+link:''}`:`I'm ${W.share.archetype}. My ${W.year} with Mindvalley.${link?' '+link:''}`;
+  const ic={share:'<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>',
+    dl:'<path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>',l:'<path d="M15 6l-6 6 6 6"/>',r:'<path d="M9 6l6 6-6 6"/>'};
+  const svg=p=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const el=document.createElement('div');el.id='wr-sheet';
+  el.innerHTML=`<div class="wr-scrim" data-close></div>
+  <div class="wr-panel" role="dialog" aria-modal="true" aria-labelledby="wr-title">
+    <div class="wr-grab" aria-hidden="true"></div>
+    <div class="wr-head"><h2 id="wr-title">Share your Wrapped</h2><button class="wr-x" type="button" aria-label="Close" data-close>${svg(ic.x)}</button></div>
+    <div class="wr-car-wrap">
+      <button class="wr-nav prev" type="button" aria-label="Previous card">${svg(ic.l)}</button>
+      <ul class="wr-car" tabindex="0" aria-label="Cards to share" aria-roledescription="carousel">${items.map((it,i)=>`<li class="wr-card" style="--ar:${it.ar}" aria-label="${__esc(it.label)}, card ${i+1} of ${items.length}"><img alt="${__esc(it.label)}"><span class="wr-load">Making your card…</span></li>`).join('')}</ul>
+      <button class="wr-nav next" type="button" aria-label="Next card">${svg(ic.r)}</button>
+    </div>
+    <div class="wr-meta"><span class="wr-cap" aria-live="polite"></span><span class="wr-dots" aria-hidden="true">${items.map(()=>'<i></i>').join('')}</span></div>
+    <div class="wr-acts">
+      <button type="button" class="wr-act" data-a="share"><span class="wr-ic">${svg(ic.share)}</span>Share…</button>
+      <button type="button" class="wr-act" data-a="dl"><span class="wr-ic">${svg(ic.dl)}</span>Download</button>
+      ${link?`<button type="button" class="wr-act" data-a="link"><span class="wr-ic">${svg(ic.link)}</span>Copy link</button>`:''}
+    </div>
+    <p class="wr-status" role="status" aria-live="polite"></p>
+  </div>`;
+  document.body.appendChild(el);
+  const panel=el.querySelector('.wr-panel'),car=el.querySelector('.wr-car'),cards=[...car.children],dots=[...el.querySelectorAll('.wr-dots i')],cap=el.querySelector('.wr-cap'),status=el.querySelector('.wr-status');
+  // background: inert, story audio muted while open, restored on close
+  const hadSound=typeof SND!=='undefined'&&SND.on&&SND.master;if(hadSound)SND.master.gain.value=0;
+  if(phone)phone.inert=true;
+  const blobs=[],urls=[];let sel=Math.min(_wrSel,items.length-1),closed=false;
+  const say=t=>{status.textContent='';requestAnimationFrame(()=>status.textContent=t)};
+  const setSel=i=>{sel=Math.max(0,Math.min(items.length-1,i));_wrSel=sel;cards.forEach((c,j)=>c.classList.toggle('on',j===sel));dots.forEach((d,j)=>d.classList.toggle('on',j===sel));cap.textContent=`${items[sel].label} · ${sel+1} of ${items.length}`;
+    el.querySelector('.prev').disabled=sel===0;el.querySelector('.next').disabled=sel===items.length-1};
+  const goTo=(i,smooth=true)=>{setSel(i);const c=cards[sel];car.scrollTo({left:c.offsetLeft-(car.clientWidth-c.offsetWidth)/2,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})};
+  let st=0;car.addEventListener('scroll',()=>{cancelAnimationFrame(st);st=requestAnimationFrame(()=>{const mid=car.scrollLeft+car.clientWidth/2;let best=0,bd=1e9;cards.forEach((c,j)=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=j}});if(best!==sel)setSel(best)})},{passive:true});
+  el.querySelector('.prev').onclick=()=>goTo(sel-1);el.querySelector('.next').onclick=()=>goTo(sel+1);
+  car.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();goTo(sel+1)}else if(e.key==='ArrowLeft'){e.preventDefault();goTo(sel-1)}});
+  cards.forEach((c,j)=>c.addEventListener('click',()=>goTo(j)));
+  // close: button, scrim, Escape; focus returns to the opener
+  const close=()=>{if(closed)return;closed=true;urls.forEach(u=>URL.revokeObjectURL(u));if(phone)phone.inert=false;if(hadSound&&SND.on)SND.master.gain.value=.6;el.classList.add('out');
+    const done=()=>{el.remove();opener&&opener.focus&&opener.focus()};matchMedia('(prefers-reduced-motion: reduce)').matches?done():setTimeout(done,200)};
+  el.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-close]'))close()});
+  el.addEventListener('pointerdown',e=>e.stopPropagation());
+  // keys stay inside the sheet (no slide navigation behind it); Tab is trapped in the panel
+  el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();return}
+    if(e.key==='Tab'){const f=[...panel.querySelectorAll('button:not([disabled]),[tabindex="0"]')];if(!f.length)return;const a=f[0],b=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus()}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus()}}});
+  setSel(sel);requestAnimationFrame(()=>goTo(sel,false));el.querySelector('.wr-x').focus();
+  // render the member's cards with the existing renderers
+  items.forEach((it,j)=>{blobs[j]=it.make().then(b=>{if(closed)return b;const u=URL.createObjectURL(b);urls.push(u);const im=cards[j].querySelector('img');im.src=u;cards[j].classList.add('ready');return b})});
+  const fileFor=async j=>{const b=await blobs[j];return new File([b],items[j].name,{type:'image/png'})};
+  const download=async()=>{const f=await fileFor(sel),u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+  const copyLink=async()=>{try{await navigator.clipboard.writeText(link);say('Link copied: '+linkLabel)}catch(e){say('Couldn’t copy here. The link is '+linkLabel)}};
+  el.querySelectorAll('.wr-act').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
+    try{(window.dataLayer=window.dataLayer||[]).push({event:'wrapped_share_click',format:items[sel].name,action:a})}catch(e){}
+    if(a==='share'){let f;try{f=await fileFor(sel)}catch(e){say('Your card isn’t ready yet. Try again in a moment.');return}
+      if(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:caption});say('Done.')}catch(e){if(e&&e.name==='AbortError')say('Share cancelled.');else say('Sharing isn’t available here. Download your card instead'+(link?' or copy the link.':'.'))}}
+      else say('Sharing isn’t available here. Download your card instead'+(link?' or copy the link.':'.'))}
+    else if(a==='dl'){try{await download();say('Downloading your card. If nothing appears, press and hold the card to save it.')}catch(e){say('Couldn’t download here. Press and hold the card to save it.')}}
+    else if(a==='link')copyLink()});
+  return {close,_state:()=>({sel,open:!closed})};
+}

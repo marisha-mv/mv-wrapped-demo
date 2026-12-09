@@ -217,7 +217,7 @@ function nums(x){return String(x).replace(/(?<![&#\w])\d+(?:[.,:\/]\d+)*%?(?![\w
 function hn(x){return nums(h(x))}
 const nm=v=>`<span class="nm">${h(v)}</span>`;
 // Statement / interstitial screens: a headline (and subtitle) with no kicker or data widget.
-const isStmt=s=>!!s.big&&/\bname\b/.test(s.cls||'')&&!s.k&&!s.reveal&&!s.outro&&!s.portrait&&!s.count;
+const isStmt=s=>!!s.big&&/\bname\b/.test(s.cls||'')&&!s.k&&!s.reveal&&!s.outro&&!s.portrait&&!s.count&&!s.share;
 // Brules: one broad translucent highlighter pass behind each line of an old belief. Chisel-cut ends, slightly uneven
 // edges, a gentle tilt and a few px of overshoot. Geometry comes from a seed per card and line, so it is stable.
 function _rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -335,7 +335,7 @@ if(!W||!W.ok){
 function slideHTML(s,i){
   let n=0;const r=(x='')=>`class="r ${x}" style="--i:${n++}"`;
   const A=auraFor(s,i);
-  const nlen=s.count?String(s.big).length:0,starRow=s.count&&!s.hold&&nlen<=4; // long numbers (2,140,000) get the full width and shrink to fit; short ones sit beside the dancing star
+  const nlen=s.count?String(s.big).length:0,starRow=s.count&&!s.hold&&nlen<=4; // long numbers get the full width and shrink to fit
   const big=s.big?`<h2 class="big ${s.cls||''} ${s.reveal?'poster':''}" ${nlen>4?`style="font-size:min(112px,${(84/(nlen*.4)).toFixed(1)}cqw)"`:''} ${s.count?`data-count="${s.count}" data-suffix="${h(s.suffix||'')}"`:''}>${s.count?h(s.big):kinetic(s.big)}</h2>`:'';
   let body='';
   if(s.board){
@@ -363,6 +363,10 @@ function slideHTML(s,i){
       <div ${r('chips')}>${s.traits.map(t=>`<span class="chip">${h(t)}</span>`).join('')}</div>
       <p ${r('power')}><b>Your superpower</b>${hn(s.power)}</p>
       ${s.tribe?`<div ${r('tribe')}><span class="dots"><span></span><span></span><span></span></span><span>${hn(s.tribe)}</span></div>`:''}`;
+  } else if(s.finale){
+    body=`<div class="fin-head">${big}${s.sub?`<p ${r()}><span class="sub">${hn(s.sub)}</span></p>`:''}</div>
+    <div ${r('preview')}><img id="cardprev" alt="Your share card"></div>
+    <div ${r('row finale-acts')}><button class="btn ghost" id="share" type="button" aria-haspopup="dialog"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg><span>Share</span></button><button class="btn ghost" id="addphoto" type="button"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7"/><path d="M4 17l4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 18"/><circle cx="9" cy="8.5" r="1.5"/><path d="M18 3v6M15 6h6"/></svg><span>Add my Photo</span></button><input id="selfie" type="file" accept="image/*" hidden tabindex="-1" aria-hidden="true"></div>`;
   } else {
     body=`${s.stack?.length?`<div ${r('stack')}>${s.stack.slice(0,3).map(t=>coverHTML(t)).join('')}</div>`:''}
     ${s.years&&MYCHAR?charHTML(MYCHAR,{anim:'story',cls:'bare years-char',label:`${W.archetype.name}, your archetype character`}):''}
@@ -370,7 +374,7 @@ function slideHTML(s,i){
     ${s.cover?`<div ${r()}>${coverHTML(s.cover,'bigcover')}</div>`:''}
     ${s.k?`<div ${r()}><span class="k">${hn(s.k)}</span></div>`:''}
     ${s.share?`<div ${r('preview')}><img id="cardprev" alt="Your share card"></div>`:''}
-    ${starRow?`<div class="count-row">${big}<canvas class="dstar" aria-hidden="true"></canvas></div>`:big}
+    ${starRow?`<div class="count-row"><div class="count-slot"><span class="big ${s.cls||''} count-ghost" aria-hidden="true">${h((+s.count).toLocaleString('en-US')+(s.suffix||''))}</span>${big}</div><canvas class="dstar" width="336" height="382" aria-hidden="true"></canvas></div>`:big}
     ${s.together?`<div ${r('together-field')}><canvas class="tf"></canvas></div>`:''}
     ${s.areas?`<div class="areas">${s.areas.map(a=>`<div ${r('area')}><div class="lab"><span>${h(a.area)}</span><span>${nm(a.pct+'%')}</span></div><div class="tr"><i style="--w:${a.pct}%"></i></div></div>`).join('')}</div>`:''}
     ${s.sub&&!s.tiles?`<p ${r()}><span class="sub" ${s.afterGuess?'data-aftersub="1"':''}>${hn(s.sub)}</span></p>`:''}
@@ -383,14 +387,14 @@ function slideHTML(s,i){
     ${s.tiles?.length?`${s.sub?`<p ${r()}><span class="note">${hn(s.sub)}</span></p>`:''}<div class="tiles">${s.tiles.map((t,j)=>`<div ${r('tile')}>${s.done?'<span class="done">✓</span>':`<span class="rank">${j+1}</span>`}${coverHTML(t)}<span>${h(s.tileLabels?.[j]||t)}</span>${s.tileLabels&&s.tileLabels[j]!==t?`<em>${h(t)}</em>`:''}</div>`).join('')}</div>`:''}
     ${s.strike?`<ul class="strike">${s.strike.map((x,j)=>`<li ${r('brule')}><div class="bh"><span class="bl">Old belief</span><i class="bm" aria-hidden="true"></i></div>
       <p class="bq"><s>“${hn(x.belief)}”</s></p>${proofHTML(x.proof,j)}</li>`).join('')}</ul>`:''}
-    ${s.locked?`<ul class="locked">${s.locked.map(l=>`<li ${r()}><i>${l.n}</i>${h(l.name)}</li>`).join('')}</ul>`:''}
+    ${s.locked?`<ul class="locked">${s.locked.map((l,k)=>`<li class="r" style="--i:${n++};--k:${k}"><span class="lk-hl" aria-hidden="true"></span><i>${l.n}</i><span class="lk-t">${h(l.name)}</span></li>`).join('')}</ul>`:''}
     ${s.share?`<div ${r('row')}><button class="btn glow" id="share" type="button">Share to Instagram Stories</button><button class="btn ghost" id="save" type="button">Post to Instagram</button></div>
       <div ${r('row')}><label class="btn ghost" for="selfie" style="cursor:pointer">Add my photo</label><input id="selfie" type="file" accept="image/*" hidden></div>`:''}
     ${s.motto?`<div ${r('row')}><button class="btn" data-motto="1" type="button">Share my word</button></div>`:''}
     ${s.shareAgain?`<div ${r('row')}><button class="btn" data-share="1" type="button">Share my Wrapped</button></div>`:''}`;
   }
   const D=ddFor(s,i);
-  return `<section class="slide ${s.outro?'outro':''} ${s.hold?'hold-s':''} ${isStmt(s)?'stmt':''} ${D.cls}" data-i="${i}"><div class="frame"><span class="grain"></span></div>${D.glyph}<div class="inner">${body}</div></section>`;
+  return `<section class="slide ${s.outro?'outro':''} ${s.hold?'hold-s':''} ${s.finale?'finale-s':''} ${isStmt(s)?'stmt':''} ${D.cls}" data-i="${i}"><div class="frame"><span class="grain"></span></div>${D.glyph}<div class="inner">${body}</div></section>`;
 }
 
 function fit(slide){
@@ -409,7 +413,13 @@ function togetherField(cv){const r=cv.getBoundingClientRect(),x=cv.getContext('2
     x.globalAlpha=1;const pr=5+2*Math.sin(t*2);x.shadowColor=sig;x.shadowBlur=18;x.fillStyle=sig;x.beginPath();x.arc(me.x,me.y,pr,0,7);x.fill();x.shadowBlur=0;
     x.font='400 13px "DM Sans", sans-serif';x.fillStyle=ink;x.fillText('You',me.x+16,me.y+5);requestAnimationFrame(loop)})();return()=>{run=false}}
 
+// One finale: when the data ends with the share slide followed by the outro, merge them so the closing headline sits
+// above the share card with two actions. Member data is untouched; only the slide list used for the story changes.
+function consolidateFinale(list){const n=list.length;if(n<2)return list;const a=list[n-2],b=list[n-1];
+  if(!(a&&a.share&&b&&b.outro))return list;
+  return [...list.slice(0,n-2),{ch:b.ch||a.ch,big:b.big,sub:b.sub,cls:b.cls||'name',share:true,finale:true}]}
 function render(){
+  W.slides=consolidateFinale(W.slides);
   const S=W.slides;
   root.innerHTML=`<div class="phone" id="phone" aria-label="Your Wrapped. Tap right to go forward, left to go back. Hold to pause.">
     <div class="bars">${S.map(()=>'<div class="bar"><i></i></div>').join('')}</div>
@@ -435,8 +445,10 @@ function render(){
     if(s.journey)return 1000+12*550+s.journey.milestones.length*900+5000;if(s.board)return 1600+s.board.filter(l=>l.lived).length*650+5500;
     if(s.reveal||s.strike)return base+2500;if(s.tease)return 4200;return base};
   const waits=i=>S[i].share||S[i].outro||S[i].motto&&false||(S[i].guess&&guess==null)||(S[i].hold&&!revealed[i]);
-  const count=el=>{const n=+el.dataset.count,suf=el.dataset.suffix||'',fin=n.toLocaleString('en-US')+suf;if(reduce){el.textContent=fin;return}const st=performance.now()+250;let k=0;
-    (function f(t){const p=Math.max(0,Math.min(1,(t-st)/1400)),v=Math.round(n*(1-Math.pow(1-p,4)));el.textContent=v.toLocaleString('en-US')+suf;if(p<1&&(k++%4===0))sfxTick();if(p<1)requestAnimationFrame(f)})(performance.now())};
+  // Count-up. done() runs once the final value has settled (immediately under reduced motion); leaving the slide cancels it.
+  let countRaf=0;
+  const count=(el,done)=>{cancelAnimationFrame(countRaf);countRaf=0;const n=+el.dataset.count,suf=el.dataset.suffix||'',fin=n.toLocaleString('en-US')+suf;if(reduce){el.textContent=fin;done&&done();return}const st=performance.now()+250;let k=0;
+    (function f(t){const p=Math.max(0,Math.min(1,(t-st)/1400)),v=Math.round(n*(1-Math.pow(1-p,4)));el.textContent=v.toLocaleString('en-US')+suf;if(p<1&&(k++%4===0))sfxTick();if(p<1)countRaf=requestAnimationFrame(f);else{countRaf=0;done&&done()}})(performance.now())};
   const playJourney=sl=>{const cols=[...sl.querySelectorAll('.jcol')],items=[...sl.querySelectorAll('.jlist li')];cols.forEach(c=>{c.classList.remove('lit');c.querySelector('.jbar').style.height='4%'});items.forEach(li=>li.classList.remove('on'));
     cols.forEach((c,i)=>{const go=()=>{c.classList.add('lit');c.querySelector('.jbar').style.height=c.dataset.h+'%';sfxTick();items.filter(li=>+li.dataset.m===i).forEach(li=>{li.classList.add('on');buzz(12)});if(c.classList.contains('peak'))buzz(25)};reduce?go():timers.push(setTimeout(go,900+i*550))})};
   const lightBoard=sl=>{const laws=[...sl.querySelectorAll('.law')],ctr=sl.querySelector('.counter');laws.forEach(l=>l.classList.remove('lit'));let lit=0;const set=()=>ctr.innerHTML=`${lit}<small>/10</small>`;set();
@@ -446,14 +458,16 @@ function render(){
   // Leaving a slide: put its staged chart/list/board state back instantly (it has no transitions once it is not .on),
   // so nothing half-lit can linger and the next visit starts clean.
   const resetStaged=sl=>{sl.querySelectorAll('.jcol.lit,.law.lit,.jlist li.on').forEach(e=>e.classList.remove('lit','on'));sl.querySelectorAll('.jbar').forEach(b=>b.style.height='4%')};
-  const show=i=>{timers.forEach(clearTimeout);timers=[];if(stopField){stopField();stopField=null}const prev=cur;cur=Math.max(0,Math.min(S.length-1,i));
-    slides.forEach((s,j)=>s.classList.toggle('on',j===cur));if(prev!==cur&&slides[prev])resetStaged(slides[prev]);Sprites.kick();for(const k in ORBS)(+k===cur&&!revealed[k])?ORBS[k].activate():ORBS[k].deactivate();for(const k in STARS)+k===cur?STARS[k].activate():STARS[k].deactivate();phone.classList.toggle('on-ed',ddFor(S[cur],cur).ed);bars.forEach((b,j)=>b.style.width=j<cur?'100%':'0');ch.innerHTML=hn(S[cur].ch||'');t0=performance.now();
+  const show=i=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(countRaf);countRaf=0;if(stopField){stopField();stopField=null}const prev=cur;cur=Math.max(0,Math.min(S.length-1,i));
+    slides.forEach((s,j)=>s.classList.toggle('on',j===cur));if(prev!==cur&&slides[prev])resetStaged(slides[prev]);Sprites.kick();for(const k in ORBS)(+k===cur&&!revealed[k])?ORBS[k].activate():ORBS[k].deactivate();for(const k in STARS){STARS[k].deactivate();slides[k].querySelector('.dstar').classList.remove('in')} /* the star waits for its count */phone.classList.toggle('on-ed',ddFor(S[cur],cur).ed);bars.forEach((b,j)=>b.style.width=j<cur?'100%':'0');ch.innerHTML=hn(S[cur].ch||'');t0=performance.now();
     const sl=slides[cur],s=S[cur];
     if(s.afterGuess&&guess!=null){const sub=sl.querySelector('[data-aftersub]');if(sub){const o=sub.dataset.orig;sub.innerHTML=hn((guess<s.count?'You showed up more than you thought. ':guess===s.count?'You know yourself. ':'Every one of them a choice. ')+o)}}
     const c=sl.querySelector('.reveal-wrap')?null:sl.querySelector('[data-count]');if(c)c.textContent=(+c.dataset.count).toLocaleString('en-US')+(c.dataset.suffix||'');
     if(s.share){const im=sl.querySelector('#cardprev');if(im&&!im.src)card('story').then(b=>{im.src=URL.createObjectURL(b);setTimeout(()=>fit(sl),50)})}
     if(s.hold&&still)revealHold(sl,cur); // screenshot mode only; reduced motion keeps the hold (with a no-hold option)
-    fit(sl);if(s.strike)markBrules(sl);if(c)count(c);if(s.board)lightBoard(sl);if(s.journey)playJourney(sl);if(s.together){const cv=sl.querySelector('canvas.tf');if(cv)stopField=togetherField(cv)}
+    // Count slide: the number rolls to its final value first; ~130ms later the star enters and starts dancing.
+    const starIn=STARS[cur]?(at=>()=>{const go=()=>{if(cur!==at)return;sl.querySelector('.dstar').classList.add('in');STARS[at].activate()};reduce?go():timers.push(setTimeout(go,130))})(cur):null;
+    fit(sl);if(s.strike)markBrules(sl);if(c)count(c,starIn);if(s.board)lightBoard(sl);if(s.journey)playJourney(sl);if(s.together){const cv=sl.querySelector('canvas.tf');if(cv)stopField=togetherField(cv)}
     if(s.reveal){sfxBoom();buzz([20,30,50]);if(!reduce)setTimeout(()=>confetti(160),350)}else if(started)sfxWhoosh()};
   (function tick(t){if(started){if(waits(cur)){if(S[cur].share||S[cur].outro)bars[cur].style.width='100%'}else if(!hold&&!reduce){const p=Math.min(1,(t-t0)/dur(cur));bars[cur].style.width=p*100+'%';if(p>=1)show(cur+1)}}requestAnimationFrame(tick)})(0);
   const ORBS={};
@@ -481,10 +495,13 @@ function render(){
   snd.addEventListener('click',e=>{e.stopPropagation();if(!SND.ctx)sndStart();else if(SND.on){SND.master.gain.value=0;SND.on=false}else{SND.master.gain.value=.6;SND.on=true}setSnd()});
   if(still)go();
   const sh=document.getElementById('share'),sv=document.getElementById('save'),sf=document.getElementById('selfie');
-  if(sh)sh.onclick=e=>{e.stopPropagation();openShareSheet('story')};
+  if(sh)sh.onclick=e=>{e.stopPropagation();S[cur]&&S[cur].finale?openWrappedSheet(sh):openShareSheet('story')};
   if(sv)sv.onclick=e=>{e.stopPropagation();openShareSheet('feed')};
-  // The photo stays on the phone: it is drawn into the card locally and never uploaded.
-  if(sf)sf.onchange=()=>{const f=sf.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{W.selfie=rd.result;const im=document.getElementById('cardprev');card('story').then(b=>{im.src=URL.createObjectURL(b)})};rd.readAsDataURL(f)};
+  const ap=document.getElementById('addphoto');if(ap&&sf)ap.onclick=e=>{e.stopPropagation();sf.click()}; // opens the phone's own photo picker
+  // The photo stays on the phone: it is drawn into the card locally and never uploaded. The sheet re-renders its cards
+  // from W.selfie each time it opens, so every card format picks it up.
+  if(sf)sf.onchange=()=>{const f=sf.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{W.selfie=rd.result;sf.value='';const im=document.getElementById('cardprev');
+    card('story').then(b=>{const old=im.src;im.src=URL.createObjectURL(b);if(old.startsWith('blob:'))URL.revokeObjectURL(old)})};rd.readAsDataURL(f)};
   phone.querySelectorAll('[data-share]').forEach(b=>b.onclick=e=>{e.stopPropagation();openShareSheet('story')});
   phone.querySelectorAll('[data-motto]').forEach(b=>b.onclick=e=>{e.stopPropagation();openShareSheet('motto')});
   if(W.demo&&/sheet=/.test(location.search))openShareSheet(new URLSearchParams(location.search).get('sheet'));

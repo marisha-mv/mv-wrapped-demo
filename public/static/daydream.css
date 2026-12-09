@@ -16,7 +16,11 @@
 .slide.dd-imm,.slide.dd-ed{background:var(--dd-bg)}
 .slide{padding:84px 24px 40px}
 .frame{inset:0!important;border-radius:0!important;box-shadow:none!important;background:var(--dd-bg)!important;overflow:hidden}
-.frame::before{content:"";position:absolute;inset:-15%!important;z-index:0;filter:none!important;-webkit-mask:none!important;mask:none!important;background:var(--dd-bloom)!important;animation:dd-drift 14s ease-in-out infinite alternate!important}
+.frame::before{content:"";position:absolute;inset:-15%!important;z-index:0;filter:none!important;background:var(--dd-bloom)!important;animation:dd-drift 14s ease-in-out infinite alternate!important;
+  /* The drift (5%/3% shift + 8deg turn) can swing this layer's straight edge into the phone's corners, where it cut a hard
+     angled wedge. Fade the layer's own outer 10% (all of it inside the 15% overscan, so nothing changes at rest). */
+  -webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)!important;-webkit-mask-composite:source-in!important;
+  mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)!important;mask-composite:intersect!important}
 .frame::after{content:"";position:absolute;inset:0;z-index:1;background:none!important}
 .dd-imm .frame::after{background:linear-gradient(0deg,rgba(16,11,28,.82) 0%,rgba(16,11,28,.5) 34%,transparent 62%)!important}
 .frame .grain{z-index:2;opacity:.2;mix-blend-mode:overlay;background-size:160px}
@@ -263,7 +267,91 @@ body #mvw-sheet .go:focus-visible,body #mvw-sheet .x:focus-visible{outline:2px s
 /* Count slide: the big number with the dancing star beside it (transparent canvas, no frame). */
 .count-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 .count-row .big.huge{font-size:clamp(84px,30vw,112px)}
-.count-row .dstar{display:block;justify-self:end;width:100%;max-width:168px;aspect-ratio:528/600;height:auto}
+.count-row .dstar{display:block;justify-self:start;width:100%;max-width:168px;aspect-ratio:528/600;height:auto;margin-left:-9.5%} /* tucked toward the number: ~16px at 390, ~12px at 320 */
+
+/* Count slide: the slot keeps the final number's width, so rolling digits never move the star. */
+.count-slot{display:grid;justify-items:start}
+.count-slot>*{grid-area:1/1}
+.count-ghost{visibility:hidden;pointer-events:none;font-family:var(--font-serif)!important;font-style:normal;font-weight:400;font-variant-numeric:lining-nums!important;letter-spacing:-2px!important} /* same type as .big[data-count] */
+/* The star keeps its footprint while hidden; it enters once the count has settled. */
+.count-row .dstar{opacity:0}
+.count-row .dstar.in{opacity:1;animation:star-in .3s var(--ease-soft) both}
+.held .count-row .dstar{animation-play-state:paused}
+@keyframes star-in{from{opacity:0;transform:translateY(8px)}}
+
+/* Laws left to unlock: a soft butter highlight sweeps behind each row, one after another, once. */
+.locked li{position:relative;isolation:isolate;overflow:hidden}
+.locked li .lk-hl{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:color-mix(in srgb,var(--dd-butter) 78%,var(--dd-white));opacity:.85;transform-origin:0 50%}
+.slide.on .locked li .lk-hl{animation:lk-sweep .45s cubic-bezier(.4,0,.2,1) both;animation-delay:calc(1150ms + var(--k,0)*570ms)}
+.locked li .lk-t{color:var(--dd-ink)}
+.held .locked li .lk-hl{animation-play-state:paused}
+@keyframes lk-sweep{from{transform:scaleX(0)}}
+
+/* ---------- Finale: closing headline, the card, two actions ---------- */
+.slide.dd-ed .inner:has(#cardprev){gap:14px}
+.finale-acts{gap:10px;flex-wrap:nowrap}
+.finale-acts .btn{min-height:48px;padding:0 22px;font-size:15px}
+.slide .preview img#cardprev{height:min(44cqh,400px)}
+
+/* ---------- Share sheet ---------- */
+#wr-sheet{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;font-family:var(--font-sans);color:var(--dd-white)}
+#wr-sheet .wr-scrim{position:absolute;inset:0;background:rgba(10,8,16,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:wr-fade .25s ease both}
+#wr-sheet .wr-panel{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:rgba(30,27,38,.96);border-radius:28px 28px 0 0;box-shadow:inset 0 1px 0 rgba(251,247,240,.12),0 -20px 60px -20px rgba(0,0,0,.6);
+  padding:8px 0 calc(16px + env(safe-area-inset-bottom));animation:wr-up .38s cubic-bezier(.22,1,.36,1) both}
+#wr-sheet.out .wr-panel{animation:wr-down .2s ease-in both}#wr-sheet.out .wr-scrim{animation:wr-fade .2s ease-in reverse both}
+#wr-sheet .wr-grab{width:40px;height:5px;border-radius:3px;background:rgba(251,247,240,.28);margin:2px auto 6px}
+#wr-sheet .wr-head{display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 22px}
+#wr-sheet h2{margin:0;font:500 16px/1.2 var(--font-sans)}
+#wr-sheet button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#wr-sheet .wr-x,#wr-sheet .wr-nav{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--dd-white);display:grid;place-items:center}
+#wr-sheet .wr-x:hover{background:rgba(251,247,240,.08)}
+#wr-sheet button:focus-visible,#wr-sheet .wr-car:focus-visible{outline:2px solid var(--dd-butter);outline-offset:2px}
+#wr-sheet .wr-car-wrap{position:relative}
+#wr-sheet .wr-car{--ch:min(52dvh,420px);list-style:none;margin:6px 0 0;padding:8px 0 14px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  padding-inline:calc(50% - var(--ch)*.28)}
+#wr-sheet .wr-car::-webkit-scrollbar{display:none}
+#wr-sheet .wr-card{position:relative;flex:none;height:var(--ch);aspect-ratio:var(--ar);scroll-snap-align:center;border-radius:20px;overflow:hidden;background:#2a2633;opacity:.55;transform:scale(.94);transition:opacity .25s,transform .25s;cursor:pointer}
+#wr-sheet .wr-card.on{opacity:1;transform:none}
+#wr-sheet .wr-card img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+#wr-sheet .wr-card.ready img{opacity:1}#wr-sheet .wr-card.ready .wr-load{display:none}
+#wr-sheet .wr-load{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:rgba(251,247,240,.6)}
+#wr-sheet .wr-nav{position:absolute;top:50%;margin-top:-28px;z-index:1;background:rgba(16,11,28,.55)}
+#wr-sheet .wr-nav.prev{left:8px}#wr-sheet .wr-nav.next{right:8px}#wr-sheet .wr-nav[disabled]{opacity:0;pointer-events:none}
+@media (hover:none){#wr-sheet .wr-nav{display:none}}
+#wr-sheet .wr-meta{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 20px}
+#wr-sheet .wr-cap{font-size:13px;color:rgba(251,247,240,.75);text-align:center}
+#wr-sheet .wr-dots{display:flex;gap:6px}#wr-sheet .wr-dots i{width:6px;height:6px;border-radius:50%;background:rgba(251,247,240,.28)}#wr-sheet .wr-dots i.on{background:var(--dd-white)}
+#wr-sheet .wr-acts{display:flex;justify-content:center;gap:22px;margin:18px 0 6px;padding:16px 16px 0;border-top:1px solid rgba(251,247,240,.1)}
+#wr-sheet .wr-act{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:var(--dd-white);font-size:12.5px;min-width:64px;padding:0}
+#wr-sheet .wr-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(251,247,240,.1)}
+#wr-sheet .wr-act[data-a="share"] .wr-ic{background:var(--dd-coral);color:var(--dd-ink)}
+#wr-sheet .wr-act:hover .wr-ic{filter:brightness(1.12)}
+#wr-sheet .wr-status{min-height:1.4em;margin:6px 22px 0;text-align:center;font-size:13px;line-height:1.4;color:rgba(251,247,240,.8)}
+@media (max-height:620px){#wr-sheet .wr-car{--ch:min(46dvh,300px)}#wr-sheet .wr-acts{margin-top:10px;padding-top:12px}#wr-sheet .wr-ic{width:48px;height:48px}}
+@keyframes wr-up{from{transform:translateY(100%)}}@keyframes wr-down{to{transform:translateY(100%)}}@keyframes wr-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#wr-sheet .wr-panel,#wr-sheet.out .wr-panel{animation:wr-fade .2s ease both!important}#wr-sheet .wr-card{transition:none}}
+
+/* Laws left to unlock: each row its own pastel, its number circle a contrasting pastel (palette repeats every 3 rows).
+   The circle fills as its row's highlight finishes; text and numerals stay ink; dashed outlines stay. */
+.locked li:nth-child(3n+1){--lk-row:color-mix(in srgb,var(--dd-butter) 78%,var(--dd-white));--lk-dot:var(--dd-lilac)}
+.locked li:nth-child(3n+2){--lk-row:color-mix(in srgb,var(--dd-lilac) 55%,var(--dd-white));--lk-dot:color-mix(in srgb,var(--dd-coral) 55%,var(--dd-white))}
+.locked li:nth-child(3n){--lk-row:color-mix(in srgb,var(--dd-coral) 22%,var(--dd-white));--lk-dot:color-mix(in srgb,#5B7BFF 38%,var(--dd-white))}
+.locked li .lk-hl{background:var(--lk-row)!important;opacity:.9}
+.locked li i{background:var(--lk-dot);color:var(--dd-ink);position:relative}
+.slide.on .locked li i{animation:lk-dot .3s ease-out both;animation-delay:calc(1150ms + var(--k,0)*570ms + 300ms)}
+.held .locked li i{animation-play-state:paused}
+@keyframes lk-dot{from{background-color:transparent}}
+
+/* Finale: one centred column; heading group kept tight; two equal outlined buttons with icons. */
+.slide.finale-s .inner{align-items:center;text-align:center}
+.slide.finale-s .fin-head{display:flex;flex-direction:column;align-items:center;gap:clamp(9px,4cqw,15px)}
+.slide.finale-s .fin-head .big{text-align:center;margin:0}
+.slide.finale-s .fin-head p{margin:0}
+.slide.finale-s .preview{align-self:center}
+.slide.finale-s .finale-acts{justify-content:center;align-self:center}
+.finale-acts .btn.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--fg);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.finale-acts .btn .bi{flex:none;display:block}
+@media (max-width:360px){.finale-acts{gap:8px}.finale-acts .btn{padding:0 15px}}
 
 /* Milestone kinds from the live data beyond the four above: a finished quest is butter; anything else keeps the neutral badge. */
 .jlist li,.jchart .jcol{--mk-fill:var(--glass-strong);--mk-edge:var(--glass-edge);--mk-fade:1}
