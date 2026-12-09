@@ -193,7 +193,10 @@ export function pickArchetype(f) {
   const ta = f.teacher && TEACHER_ARCH[String(f.teacher).trim().toLowerCase()];
   if (ta) score[ta] += 2.5;
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
-  const key = best && best[1] > 0 ? best[0] : 'mind';
+  // No program or teacher signal: read how they showed up. A long run of days in a row is a builder's habit;
+  // someone who mostly sat with meditations leans mystic. Everyone else stays with the mind.
+  const fallback = (f.streak ?? 0) >= 7 ? 'builder' : (f.meditations ?? 0) >= 3 ? 'mystic' : 'mind';
+  const key = best && best[1] > 0 ? best[0] : fallback;
   return { key, ...ARCHETYPES[key] };
 }
 

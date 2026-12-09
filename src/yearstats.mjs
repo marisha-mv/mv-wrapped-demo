@@ -125,7 +125,7 @@ export function loadWarehouse({ stats = process.env.YEAR_STATS_CSV, quests = pro
   let meditations = 0;
   for (const v of map.values()) {
     meditations += v.meditationsCompleted || 0;
-    { const k = pickArchetype({ pathways: [], quests: v.topQuests || [], started: [], teacher: v.topTeacherCount >= 3 ? v.topTeacher : null }).key; archetypes[k] = (archetypes[k] || 0) + 1; }
+    { const k = pickArchetype({ pathways: [], quests: v.topQuests || [], started: [], teacher: v.topTeacherCount >= 3 ? v.topTeacher : null, streak: v.longestStreak, meditations: v.meditationsCompleted }).key; archetypes[k] = (archetypes[k] || 0) + 1; }
   }
   // How many members worked on each outcome (memory, AI, public speaking...), as a share of all members.
   let skillShare = {};
