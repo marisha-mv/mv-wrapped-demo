@@ -82,6 +82,25 @@ export const GOAL_WORDS = {
   connection: ['Heartstrong', 'adj.', 'Brave enough to love fully, and be loved back.'],
   mind: ['Visionaire', 'n.', 'Someone who sees their future first, then builds it.'],
 };
+// Familiar words (team request, 9 Dec) for everyone without a rare-law word, each earned from something they actually did.
+export const EARNED_WORDS = {
+  manifestor: ['Master Manifestor', 'n.', 'Someone who decides what they want, then calls it in.', 'From what you chose to learn this year.'],
+  abundance: ['Cosmic Abundance', 'n.', 'The universe is not short on anything, and neither are you.', 'From what you chose to learn this year.'],
+  limitless: ['Limitless', 'adj.', 'No ceiling on what your mind can do.', 'From what you chose to learn this year.'],
+  unstoppable: ['Unstoppable', 'adj.', 'Life got busy. You kept going anyway.', 'From how you showed up this year.'],
+  leap: ['Quantum Leap', 'n.', 'The year you jumped, not stepped.', 'From how your year built up.'],
+};
+const MANIFEST_TEACHERS = /^(regan hillyer|sarah prout|bob proctor|summer mcstravick)$/i;
+const ABUNDANCE_TEACHERS = /^(jeffrey allen|christie marie sheldon|sonia choquette|christof melchizedek|dina proctor|burt goldman)$/i;
+export function earnedWord({ programs = [], teacher = null, streak = 0, comeback = false }) {
+  const any = (re) => programs.some((p) => re.test(p));
+  if (any(/manifest/i) || (teacher && MANIFEST_TEACHERS.test(teacher))) return EARNED_WORDS.manifestor;
+  if (any(/abundan|energy|mystic|chakra|cosmic|quantum/i) || (teacher && ABUNDANCE_TEACHERS.test(teacher))) return EARNED_WORDS.abundance;
+  if (any(/superbrain|memory|limitless|brain|silva|speed ?read/i)) return EARNED_WORDS.limitless;
+  if ((streak || 0) >= 7) return EARNED_WORDS.unstoppable;
+  if (comeback) return EARNED_WORDS.leap;
+  return null;
+}
 export const MOTTOS = Object.fromEntries(Object.entries(WORDS).filter(([k]) => k !== 'all').map(([k, v]) => [k, v[0]]));
 const WORD_ORDER = [9, 7, 8, 6, 2]; // rarest first
 const LAW_RARITY = [9, 7, 8, 6, 10, 4, 2, 3, 5, 1];
@@ -290,7 +309,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     3: med >= 20 && 'You gave your mind quiet time',
     4: mcs.length >= 5 && `${fmt(mcs.length)} masterclasses. New ways of seeing.`,
     5: shows >= 25 && 'You made learning a habit',
-    6: (summitDays >= 1 && 'You showed up to a summit') || (joined >= 1 && 'You signed up for a summit'),
+    6: summitDays >= 1 && 'You showed up to a summit', // a sign-up alone doesn't bend reality
     7: med >= 30 && 'Discipline, with joy',
     8: programs.some((p) => /lifebook/i.test(p)) && 'You started designing your life',
     9: activeMonths >= 9 && shows >= 30 && 'You kept coming back, month after month',
@@ -344,10 +363,11 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   const tribe = s.community?.archetypes?.[arch.key];
   S.push({ ch: 'Chapter 5 · Who you became', reveal: true, big: arch.name, cls: 'name', traits: arch.traits, power: arch.power,
     tribe: tribe ? `You're one of ${fmt(tribe)} ${arch.name.replace(/^The /, '')}s in the Mindvalley family.` : null });
-  const mottoLaw = WORD_ORDER.find((n) => lived.some((l) => l.n === n)) || 2;
-  const [motto, mPos, mDef] = WORDS[mottoLaw];
+  const rareLaw = WORD_ORDER.find((n) => lived.some((l) => l.n === n));
+  const earned = rareLaw ? null : earnedWord({ programs: [...programs, ...sums.map((x) => x.name)], teacher: teachers[0] || null });
+  const [motto, mPos, mDef, eSub] = rareLaw ? WORDS[rareLaw] : earned || WORDS[2];
   S.push({ ch: 'Chapter 5 · Who you became', k: `Your ${year} word`, big: motto, cls: 'name motto', motto: true, def: [motto, mPos, mDef],
-    sub: lived.some((l) => l.n === mottoLaw) ? `From the rarest law you lived: ${LAWS.find((l) => l.n === mottoLaw).name}.` : 'For everyone who stopped obeying rules they never chose.' });
+    sub: rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped obeying rules they never chose.' });
   S.push({ ch: first ? `${first}'s ${year}` : `Your ${year}`, share: true, k: 'Your card is ready' });
   S.push({ ch: `See you in ${year + 1}`, big: 'Stay _extraordinary._', sub: 'With love, Mindvalley', cls: 'name', outro: true, shareAgain: true });
 
@@ -442,10 +462,11 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
   S.push({ ch: 'Chapter 5 · Who you became', reveal: true, big: arch.name, cls: 'name', traits: arch.traits, power: arch.power,
     tribe: tribe ? `You're one of ${fmt(tribe)} ${arch.name.replace(/^The /, '')}s in the Mindvalley family.` : null });
 
-  const mottoLaw = lived.length === 10 ? 'all' : WORD_ORDER.find((n) => lived.some((l) => l.n === n)) || 2;
-  const [motto, mPos, mDef] = WORDS[mottoLaw];
+  const rareLaw = lived.length === 10 ? 'all' : WORD_ORDER.find((n) => lived.some((l) => l.n === n));
+  const earned = rareLaw ? null : earnedWord({ programs: [...f.quests, ...f.started], teacher: f.teacher, streak: f.streak, comeback: Boolean(J && J.back > 0) });
+  const [motto, mPos, mDef, eSub] = rareLaw ? WORDS[rareLaw] : earned || WORDS[2];
   S.push({ ch: 'Chapter 5 · Who you became', k: `Your ${year} word`, big: motto, cls: 'name motto', motto: true,
-    def: [motto, mPos, mDef], sub: mottoLaw === 'all' ? 'You lived every one of the 10 Laws this year.' : lived.some((l) => l.n === mottoLaw) ? `From the rarest law you lived: ${LAWS.find((l) => l.n === mottoLaw).name}.` : 'For everyone who stopped obeying rules they never chose.' });
+    def: [motto, mPos, mDef], sub: rareLaw === 'all' ? 'You lived every one of the 10 Laws this year.' : rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped obeying rules they never chose.' });
 
   // Act 4 · The share moment
   S.push({ ch: f.first ? `${f.first}'s ${year}` : `Your ${year}`, share: true, k: 'Your card is ready' });
