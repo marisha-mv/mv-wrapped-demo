@@ -87,7 +87,7 @@ const message = (res, status, title, body, refresh, extra = {}) => page(res, sta
 // Customers without a real year to celebrate: no Wrapped, a kind nudge instead.
 function waiting(res, w, extra) {
   const name = w.firstName ? `${w.firstName}, your` : 'Your';
-  return message(res, 200, `${name} Wrapped is waiting`, `There isn't enough practice on your account yet to tell your ${YEAR} story. Start today in the Mindvalley app. Your ${YEAR + 1} Wrapped starts now.`, null, { cta: { label: 'Open the Mindvalley app', href: 'app' }, ...extra });
+  return message(res, 200, `${name} Wrapped is waiting`, `There isn't enough practice on your account yet to tell your ${YEAR} story. Start today in the Mindvalley app. Your ${YEAR + 1} Wrapped starts now.`, null, { cta: { label: 'Start learning in the Mindvalley app', href: 'app' }, ...extra });
 }
 
 async function handleWrapped(res, url) {
