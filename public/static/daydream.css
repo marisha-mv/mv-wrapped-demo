@@ -360,3 +360,7 @@ body #mvw-sheet .go:focus-visible,body #mvw-sheet .x:focus-visible{outline:2px s
 /* Instagram hint under the cards: the point of sharing is the @mindvalley tag and the link sticker. */
 #wr-sheet .wr-ig{max-width:34ch;font-size:13px;line-height:1.4;text-align:center;color:rgba(251,247,240,.85)}
 #wr-sheet .wr-ig b{color:var(--dd-butter);font-weight:500}
+/* Finale: a quiet way back into the app under the two share actions (Nicole's note: bring people back to the platform). */
+.slide.finale-s .fin-learn{align-self:center;margin-top:2px;padding:10px 6px;font:500 14px/1.2 var(--font-sans);color:var(--fg);opacity:.8;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.slide.finale-s .fin-learn:hover{opacity:1}
+.slide.finale-s .fin-learn:focus-visible{outline:2px solid var(--dd-butter);outline-offset:3px;border-radius:6px}
