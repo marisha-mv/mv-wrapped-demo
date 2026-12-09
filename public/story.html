@@ -293,7 +293,7 @@ function auraFor(s,i){
 // Live: 100 bpm kick, hats, snare, saw pads. Aura: 72 bpm heartbeat kick, soft shaker, warm pads, glass bells, a little echo.
 // Cue map is unchanged: whoosh = next slide, tick = counters/bars/laws, boom = reveals, riser = hold-to-reveal.
 const SND={ctx:null,on:false,master:null,bus:null,timer:null,step:0};
-function sndStart(){try{
+function sndStart(){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   const C=SND.ctx=new (window.AudioContext||window.webkitAudioContext)();SND.master=C.createGain();SND.master.gain.value=.6;SND.master.connect(C.destination);
   SND.bus=C.createGain();SND.bus.connect(SND.master);const dl=C.createDelay(1),fb=C.createGain(),wet=C.createGain(),lp=C.createBiquadFilter();dl.delayTime.value=.42;fb.gain.value=.36;wet.gain.value=.32;lp.type='lowpass';lp.frequency.value=2600;
   SND.bus.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(SND.master);SND.on=true;

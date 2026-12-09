@@ -314,7 +314,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
     const milestones = [...byMonth.values()].sort((a, b) => a.m - b.m);
     if (milestones.length >= 2) {
       S.push({ ch: 'Your year', big: `Let's go back to _${MONTHS[milestones[0].m]}._`, cls: 'name', sub: 'Your year, month by month.' });
-      S.push({ ch: 'Your year', k: `Your ${year}, month by month`, journey: { months, milestones, peak: months.indexOf(Math.max(...months)), dip: -1, back: -1 } });
+      S.push({ ch: 'Your year', k: `Masterclasses and summits each month in ${year}`, journey: { months, milestones, peak: months.indexOf(Math.max(...months)), dip: -1, back: -1 } });
     }
   }
 
@@ -386,7 +386,7 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
   const J = journey(f, year, outcomes);
   if (J) {
     S.push({ ch: 'Your year', big: `Let's go back to _${MONTHS[J.milestones[0].m]}._`, cls: 'name', sub: 'Your year, month by month.' });
-    S.push({ ch: 'Your year', k: `Your ${year}, month by month`, journey: J });
+    S.push({ ch: 'Your year', k: `Days you showed up each month in ${year}`, journey: J });
     if (J.back > 0) S.push({ ch: 'Your year', big: `_${MONTHS[J.dip]}_ got busy. You didn't give up on _yourself._`, cls: 'name',
       sub: `No matter how full life got, you never stopped putting your growth first. By ${MONTHS[J.back]}, you were back.` });
   }
