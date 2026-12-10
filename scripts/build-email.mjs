@@ -1,7 +1,7 @@
 // Builds the Wrapped 2026 email: email.html for Braze (Liquid link + first name) and email-preview.html (demo link, sample name).
 import { writeFileSync } from 'node:fs';
 const IMG = 'https://mv-wrapped-live-cfde-jdtcvngavq-as.a.run.app/static';
-const C = { bg: '#210B29', card: '#2E1638', text: '#FBF7F0', soft: '#D9CFDF', coral: '#FF634E', ink: '#191522', butter: '#EFF6B1', lilac: '#CFBEFF' };
+const C = { bg: '#FFFFFF', card: '#F7F2EA', text: '#191522', soft: '#4A4553', coral: '#FF634E', ink: '#191522', butter: '#C2412F', lilac: '#7A4FD6', line: '#ECE6DC', fine: '#8A8492' };
 const SANS = "'DM Sans',Helvetica,Arial,sans-serif", SERIF = "'DM Serif Display',Georgia,'Times New Roman',serif";
 const chars = [['the-mind-architect', 'The Mind Architect'], ['the-mystic', 'The Mystic'], ['the-quiet-builder', 'The Quiet Builder'], ['the-heart-opener', 'The Heart Opener'], ['the-vital-one', 'The Vital One'], ['the-voice', 'The Voice']];
 function build({ link, hi, hiPlain }) {
@@ -11,7 +11,7 @@ function build({ link, hi, hiPlain }) {
   const cell = ([f, n]) => `<td width="33%" align="center" valign="top" style="padding:8px 6px 14px;"><a href="${link}" target="_blank" style="text-decoration:none;"><img src="${IMG}/email/${f}.png" width="160" height="160" alt="${n}" style="display:block;width:100%;max-width:160px;height:auto;border:0;border-radius:24px;"></a>
 <div style="font-family:${SANS};font-size:13px;line-height:1.3;color:${C.soft};padding-top:8px;">${n}</div></td>`;
   return `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">
-<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>Your 2026, Wrapped</title>
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>Your 2026, Wrapped</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
 <style>body{margin:0;padding:0;background:${C.bg};}a{color:${C.butter};}@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:24px!important;padding-right:24px!important}.h1{font-size:40px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.bg};">
@@ -19,7 +19,7 @@ function build({ link, hi, hiPlain }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.bg}" style="background:${C.bg};"><tr><td align="center" style="padding:24px 0 40px;">
 <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
 
-<tr><td class="px" style="padding:12px 40px 24px;"><img src="${IMG}/email/wordmark-white.png" width="150" alt="Mindvalley" style="display:block;width:150px;height:auto;border:0;"></td></tr>
+<tr><td class="px" style="padding:12px 40px 24px;"><img src="${IMG}/email/wordmark-black.png" width="150" alt="Mindvalley" style="display:block;width:150px;height:auto;border:0;"></td></tr>
 
 <tr><td style="padding:0 20px;"><a href="${link}" target="_blank"><img src="${IMG}/inapp/announcement-card-1800x1350.png" width="560" alt="Your 2026, Wrapped. See your year with Mindvalley." style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:28px;"></a></td></tr>
 
@@ -49,11 +49,11 @@ ${p('Six archetypes. Only one is you, and your year already decided which.', 'te
 </td></tr>
 
 <tr><td class="px" style="padding:48px 40px 0;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #4A3352;"><tr><td style="padding-top:36px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${C.line};"><tr><td style="padding-top:36px;">
 <p style="margin:0 0 12px;font-family:${SANS};font-size:22px;line-height:1.2;color:${C.text};">Then share it</p>
 ${p(`Your card is made for Instagram Stories. Post it, tag <b style="color:${C.butter};font-weight:500;">@mindvalley</b>, and see which archetype your friends get.`)}
 ${p(`With love,<br><span style="color:${C.text};">Mindvalley</span>`, 'margin:26px 0 22px;')}
-<p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.55;color:#A897AE;">P.S. Your link is personal: only you can open your Wrapped. It's open until 31 January.</p>
+<p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.55;color:${C.fine};">P.S. Your link is personal: only you can open your Wrapped. It's open until 31 January.</p>
 </td></tr></table></td></tr>
 
 </table></td></tr></table></body></html>`;
