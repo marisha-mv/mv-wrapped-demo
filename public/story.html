@@ -490,7 +490,7 @@ function render(){
       onComplete:()=>{sfxRiser(false);revealHold(sl,i)}})});
   if(W.demo)window.__orbs=ORBS;
   const STARS={};slides.forEach((sl,i)=>{const cv=sl.querySelector('canvas.dstar');if(cv)STARS[i]=createDancingStar(cv,{reduce:()=>reduce})});if(W.demo)window.__stars=STARS; // sample data only: lets a reviewer inspect the hold state
-  slides.forEach(sl=>sl.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',e=>{e.stopPropagation();if(guess!=null)return;guess=+o.dataset.v;o.classList.add('pick');sfxTick();buzz(20);setTimeout(()=>show(cur+1),650)})));
+  slides.forEach(sl=>sl.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',e=>{e.stopPropagation();if(guess!=null)return;guess=+o.dataset.v;t0=performance.now()+6e4;o.classList.add('pick');sfxTick();buzz(20);setTimeout(()=>show(cur+1),650)})));
   phone.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,label,input'))return;hold=true;downAt=performance.now();phone.classList.add('held');Sprites.pause('story')});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>phone.addEventListener(ev,()=>{if(hold){hold=false;t0+=performance.now()-downAt;Sprites.resume('story')}phone.classList.remove('held')}));
   phone.addEventListener('click',e=>{if(!started||e.target.closest('button,a,label,input'))return;if(downAt&&performance.now()-downAt>400)return;

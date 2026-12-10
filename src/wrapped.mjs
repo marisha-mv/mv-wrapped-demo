@@ -133,8 +133,11 @@ export function journey(f, year, outcomes) {
   // A quiet month after a strong start, then a month back at or above average: they didn't give up.
   let dip = -1, back = -1;
   for (let i = first + 1; i < 11; i++) if (m[i] <= Math.max(1, avg * 0.35) && m.slice(first, i).some((d) => d >= avg)) { dip = i; break; }
-  if (dip > 0) back = m.findIndex((d, i) => i > dip && d >= avg);
-  if (dip > 0 && back > 0) at(back, `Back after a quiet ${MONTHS[dip]}`, 'back', 9); else { dip = -1; back = -1; }
+  // The quiet stretch can run several months; they're "back" the first month activity clearly picks up again (Tom's QA: Priya returns in September).
+  let quietEnd = dip;
+  if (dip > 0) { const low = Math.max(1, avg * 0.35); while (quietEnd + 1 < 12 && m[quietEnd + 1] <= low) quietEnd++; back = m.findIndex((d, i) => i > quietEnd && d >= Math.max(2, avg * 0.6)); }
+  const quiet = quietEnd === dip ? MONTHS[dip] : quietEnd === dip + 1 ? `${MONTHS[dip]} and ${MONTHS[quietEnd]}` : 'few months';
+  if (dip > 0 && back > 0) at(back, `Back after a quiet ${quiet}`, 'back', 9); else { dip = -1; back = -1; }
   const byMonth = new Map();
   for (const x of ms.sort((a, b) => b.w - a.w)) if (!byMonth.has(x.m) && byMonth.size < 4) byMonth.set(x.m, x);
   return { months: m, milestones: [...byMonth.values()].sort((a, b) => a.m - b.m), peak, dip, back };
