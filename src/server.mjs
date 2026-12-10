@@ -50,9 +50,9 @@ const QUIZ = readFileSync(new URL('../public/quiz.html', import.meta.url), 'utf8
 const COMMON = readFileSync(new URL('../public/common.js', import.meta.url), 'utf8');
 const QUIZ_COMMON = readFileSync(new URL('../public/quiz-common.js', import.meta.url), 'utf8');
 // The story's design files (Daydream styles, characters, hold-to-reveal sphere), loaded once at start. Only files in public/static are served.
-const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png' };
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.html': 'text/html; charset=utf-8' };
 const STATIC = new Map();
-for (const dir of ['', 'chars/', 'brand/', 'inapp/']) {
+for (const dir of ['', 'chars/', 'brand/', 'inapp/', 'email/']) {
   const base = new URL(`../public/static/${dir}`, import.meta.url);
   for (const f of readdirSync(base)) { const ext = f.slice(f.lastIndexOf('.')); if (TYPES[ext]) STATIC.set(`/static/${dir}${f}`, { type: TYPES[ext], body: readFileSync(new URL(f, base)) }); }
 }
