@@ -200,6 +200,17 @@ body{display:grid;place-items:center;background:radial-gradient(60% 50% at 30% 2
 <script>
 const W=window.W_DATA;
 const root=document.getElementById('root');
+// Inside the Mindvalley app (Braze in-app message, Nicole's spec): app links close the message instead of going out to the store.
+// Detected at click time because brazeBridge can be injected late. Email, mobile browser and desktop are unchanged.
+const CTX_IAM=new URLSearchParams(location.search).get('iam')==='true';
+const inIam=()=>!!window.brazeBridge||CTX_IAM;
+function closeIam(id){
+  const bb=window.brazeBridge;
+  if(bb){try{bb.logClick(id)}catch(_){}try{bb.closeMessage()}catch(_){}return}                                  // HTML in-app message webview
+  if(window.parent!==window){try{window.parent.postMessage({type:'wrapped_close',button:id},'*')}catch(_){}return} // framed by the in-app wrapper
+  location.href='com.mindvalley.mvacademy://today';                                                            // the app's own in-app browser
+}
+function wireAppLink(el,id){if(el)el.addEventListener('click',e=>{if(!inIam())return;e.preventDefault();e.stopPropagation();closeIam(id)})}
 const h=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const demoNav=()=>W.demo?`<nav class="demo">${W.demoKeys.map(k=>`<a href="?as=${k}" class="${(new URLSearchParams(location.search).get('as')||'priya')===k?'on':''}">${k}</a>`).join('')}</nav>`:'';
 // Headline words rise in one by one (softly); _word_ becomes the serif italic accent.
@@ -328,7 +339,8 @@ function confetti(n=140){const cv=FX.cv;if(!cv)return;const r=cv.getBoundingClie
     if(FX.parts.length)requestAnimationFrame(loop);else{FX.run=false;x.clearRect(0,0,cv.width,cv.height)}})()}}
 
 if(!W||!W.ok){
-  root.innerHTML=`<div class="msg"><div class="k">Mindvalley Wrapped</div><h1>${h(W?.title||'Not found')}</h1><p>${h(W?.body||'')}</p>${W?.cta?`<p><a class="btn" href="${h(W.cta.href)}">${h(W.cta.label)}</a></p>`:''}</div>${demoNav()}`;
+  root.innerHTML=`<div class="msg"><div class="k">Mindvalley Wrapped</div><h1>${h(W?.title||'Not found')}</h1><p>${h(W?.body||'')}</p>${W?.cta?`<p><a class="btn" id="cta" href="${h(W.cta.href)}">${h(W.cta.label)}</a></p>`:''}</div>${demoNav()}`;
+  wireAppLink(document.getElementById('cta'),'wrapped_waiting_start_learning');
   if(W?.refresh)setTimeout(()=>location.reload(),W.refresh*1000);
 } else render();
 
@@ -498,6 +510,7 @@ function render(){
   const sh=document.getElementById('share'),sv=document.getElementById('save'),sf=document.getElementById('selfie');
   if(sh)sh.onclick=e=>{e.stopPropagation();S[cur]&&S[cur].finale?openWrappedSheet(sh):openShareSheet('story')};
   if(sv)sv.onclick=e=>{e.stopPropagation();openShareSheet('feed')};
+  wireAppLink(document.getElementById('learn'),'wrapped_continue_learning');
   const ap=document.getElementById('addphoto');if(ap&&sf)ap.onclick=e=>{e.stopPropagation();sf.click()}; // opens the phone's own photo picker
   // The photo stays on the phone: it is drawn into the card locally and never uploaded. The sheet re-renders its cards
   // from W.selfie each time it opens, so every card format picks it up.
