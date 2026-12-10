@@ -70,7 +70,7 @@ export const WORDS = {
   7: ['Blissipline', 'n.', 'Discipline that feels like joy.'],
   8: ['Visionaire', 'n.', 'Someone who sees their future first, then builds it.'],
   6: ['Realitybender', 'n.', 'Someone who makes the impossible happen on purpose.'],
-  2: ['Brulebreaker', 'n.', 'Someone who stopped obeying rules they never chose.'],
+  2: ['Brulebreaker', 'n.', 'Someone who stopped following brules: the bullsh*t rules they never chose.'],
   all: ['Extraordinaire', 'n.', 'Lived all ten laws in one year.'],
 };
 // 2027: who they're BECOMING. Tied to what they actually want: health, money, visibility, abundance, love, mind.
@@ -358,9 +358,9 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
 
   if (lived.length >= 3) {
     S.push({ ch: 'Chapter 4 · The 10 Laws', big: 'Vishen wrote _10 Laws_ for an _extraordinary_ mind.', sub: 'We checked your year against every one of them.', cls: 'name' });
-    S.push({ ch: 'Chapter 4 · The 10 Laws', k: 'The laws you already live', board: laws.map((l) => ({ n: l.n, name: l.short, lived: l.lived, proof: l.proof })), livedCount: lived.length });
     S.push({ ch: 'Chapter 4 · The 10 Laws', k: `In ${year} you lived`, big: `${lived.length}/10`, count: lived.length, suffix: '/10', cls: 'huge frac', hold: true,
       sub: 'Most people never read the laws. You already started living them.' });
+    S.push({ ch: 'Chapter 4 · The 10 Laws', k: 'The laws you already live', board: laws.map((l) => ({ n: l.n, name: l.short, lived: l.lived, proof: l.proof })), livedCount: lived.length });
   }
   S.push({ ch: 'Chapter 5 · Who you became', tease: true, big: `Your ${year} archetype is…`, cls: 'name', sub: 'Based on everything you got curious about.' });
   const tribe = s.community?.archetypes?.[arch.key];
@@ -370,7 +370,7 @@ export function buildFreeWrapped(ctx, s, { year = 2026, areas = null, outcomes =
   const earned = rareLaw ? null : earnedWord({ programs: [...programs, ...sums.map((x) => x.name)], teacher: teachers[0] || null });
   const [motto, mPos, mDef, eSub] = rareLaw ? WORDS[rareLaw] : earned || WORDS[2];
   S.push({ ch: 'Chapter 5 · Who you became', k: `Your ${year} word`, big: motto, cls: 'name motto', motto: true, def: [motto, mPos, mDef],
-    sub: rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped obeying rules they never chose.' });
+    sub: rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped following brules: the bullsh*t rules they never chose.' });
   S.push({ ch: first ? `${first}'s ${year}` : `Your ${year}`, share: true, k: 'Your card is ready' });
   S.push({ ch: `See you in ${year + 1}`, big: 'Stay _extraordinary._', sub: 'With love, Mindvalley', cls: 'name', outro: true, shareAgain: true });
 
@@ -455,9 +455,9 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
   // Act 3 · The reveal
   if (showLaws) {
   S.push({ ch: 'Chapter 4 · The 10 Laws', big: 'Vishen wrote _10 Laws_ for an _extraordinary_ mind.', sub: 'We checked your year against every one of them.', cls: 'name' });
-  S.push({ ch: 'Chapter 4 · The 10 Laws', k: 'The laws you lived by', board: laws.map((l) => ({ n: l.n, name: l.short, lived: l.lived, proof: l.proof })), livedCount: lived.length });
   S.push({ ch: 'Chapter 4 · The 10 Laws', k: `In ${year} you lived`, big: `${lived.length}/10`, count: lived.length, suffix: '/10', cls: 'huge frac', hold: true,
     sub: lived.length === 10 ? 'Most people never read the laws. You lived every single one.' : lived.length >= 6 ? 'Most people never read the laws. You lived most of them.' : 'Most people never read the laws. You put them into practice.' });
+  S.push({ ch: 'Chapter 4 · The 10 Laws', k: 'The laws you lived by', board: laws.map((l) => ({ n: l.n, name: l.short, lived: l.lived, proof: l.proof })), livedCount: lived.length });
   }
   const learned = f.quests.length || f.started.length || f.pathways.length;
   S.push({ ch: 'Chapter 5 · Who you became', tease: true, big: `Your ${year} archetype is…`, cls: 'name', sub: learned ? 'Based on everything you chose to learn.' : 'Based on how you showed up this year.' });
@@ -469,7 +469,7 @@ export function buildWrapped(ctx, { year = 2026, stats = null, areas = null, out
   const earned = rareLaw ? null : earnedWord({ programs: [...f.quests, ...f.started], teacher: f.teacher, streak: f.streak, comeback: Boolean(J && J.back > 0) });
   const [motto, mPos, mDef, eSub] = rareLaw ? WORDS[rareLaw] : earned || WORDS[2];
   S.push({ ch: 'Chapter 5 · Who you became', k: `Your ${year} word`, big: motto, cls: 'name motto', motto: true,
-    def: [motto, mPos, mDef], sub: rareLaw === 'all' ? 'You lived every one of the 10 Laws this year.' : rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped obeying rules they never chose.' });
+    def: [motto, mPos, mDef], sub: rareLaw === 'all' ? 'You lived every one of the 10 Laws this year.' : rareLaw ? `From the rarest law you lived: ${LAWS.find((l) => l.n === rareLaw).name}.` : earned ? eSub : 'For everyone who stopped following brules: the bullsh*t rules they never chose.' });
 
   // Act 4 · The share moment
   S.push({ ch: f.first ? `${f.first}'s ${year}` : `Your ${year}`, share: true, k: 'Your card is ready' });
