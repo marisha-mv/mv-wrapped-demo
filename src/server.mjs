@@ -127,6 +127,10 @@ function previewOk(req, url, res) {
 
 export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  // mindvalley.com/wrapped/me/* is proxied here with the same path (Mulail's setup), so the app answers under that prefix too.
+  // Asset paths in the page are relative, so they stay under the prefix as well.
+  if (url.pathname === '/wrapped/me' || url.pathname === '/wrapped/me/') url.pathname = '/w';
+  else if (url.pathname.startsWith('/wrapped/me/')) url.pathname = url.pathname.slice('/wrapped/me'.length);
   if ((url.pathname === '/demo' || url.pathname === '/') && !previewOk(req, url, res)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('This preview needs its private link.');
   }
